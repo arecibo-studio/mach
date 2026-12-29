@@ -34,9 +34,8 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 #stage{position:absolute;inset:0;overflow:hidden}
 #segs{position:absolute;left:0;top:0;font-family:Mach,sans-serif;font-kerning:normal;line-height:1;white-space:pre;color:var(--tc,var(--ink))}
 #segs span{position:absolute;left:0;top:0}
-/* on a phone the copies sit in one row and the row is slid by the graphics chip, not by the page's code */
-#segs.strip{display:flex;will-change:transform}
-#segs.strip span{position:static;flex:none}
+/* no scroller on a phone for now: Mach, then the word straight under it */
+html.phone #stage{display:none}
 /* the scroller cross-fades to a new word: old copies fade out on their own layer, new ones fade in */
 .ghost{transition:opacity .8s cubic-bezier(.2,.6,.35,1)}
 #segs text.fadein{animation:freshFill .6s cubic-bezier(.65,0,.35,1)}
@@ -303,12 +302,13 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   $("name").style.top = (M - (ASC - CAP) * fN) + "px";
   // the word always sits on the bottom edge. The scroller is never shorter than Mach: past that point
   // the word grows up over the scroller instead of squeezing it, and over Mach too if it has to, always full width
+  if (PHONE) { vh = M + CAP * fN + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; } // no scroller on a phone: the word sits right under Mach
   const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
   $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
   $("drop").style.height = "0px";
   fs = Math.max(20, vh - top - bottom) / CAP; base = vh - bottom; gap = 0; // the copies run straight on, with no space between them
   segs.style.fontSize = fs + "px";
-  reanchor(k); phoneDue = true;
+  reanchor(k);
 }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
@@ -361,7 +361,7 @@ function makeSeg() { const el = document.createElement("span"); el.textContent =
 const measure = s => { s.w = Math.max(w100(s.el.textContent), w100("H")) * fs / 100; };
 let rebasing = false;
 function fill() {
-  if (PHONE) return phoneSync(); // on a phone the strip runs by itself
+  if (PHONE) return; // no scroller on a phone for now
   while (list.length && list[0].x + list[0].w < -2) {
     // the next copy always follows on from the one leaving, even when the gap is wider than the screen
     if (list.length === 1) { const o = list[0], n = makeSeg(); measure(n); n.x = o.x + o.w + gap; list.push(n); }
@@ -474,42 +474,13 @@ function crossToWord() {
   while (list.length > 1 && list[list.length - 1].x >= vw) list.pop().el.remove();
   fill();
 }
-function restartScroller() { if (PHONE) { phoneDue = true; return; } for (const s of list) s.el.remove(); list = []; const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); fill(); draw(); }
+function restartScroller() { if (PHONE) return; for (const s of list) s.el.remove(); list = []; const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); fill(); draw(); }
 const swapWord = setWord;
-// The phone's scroller. Moving the words from the page's code each frame stutters on a phone whenever anything else is
-// going on, so here the copies sit side by side in one row and the row is slid by the graphics chip with a looping
-// animation: two identical halves, moved left by exactly one half, over and over, so it never shows a seam, even while
-// the type changes width. The page's code only steps in when the word, the number of copies or the speed needs to change.
-const PH = { anim: null, word: null, n: 0, dur: 0 };
-function phoneSync() {
-  if (!PHONE || !vw || !fs) return;
-  const word = (scrollWord ?? S.word) || " ", wpx = Math.max(w100(word), w100("H")) * fs / 100;
-  const n = Math.max(1, Math.ceil(vw / Math.max(1, wpx)) + 1); // copies in each half: always more than a screen
-  segs.style.top = (base - ASC * fs).toFixed(2) + "px";
-  if (word !== PH.word || n > PH.n || n < PH.n - 1) {
-    const prog = PH.anim ? (PH.anim.currentTime % PH.dur) / PH.dur : 0.12;
-    segs.classList.add("strip"); segs.replaceChildren();
-    for (let i = 0; i < 2 * n; i++) { const sp = document.createElement("span"); sp.textContent = word; if (word.length === 1) sp.style.minWidth = (w100("H") / 100) + "em"; segs.appendChild(sp); }
-    PH.word = word; PH.n = n;
-    if (PH.anim) PH.anim.cancel();
-    PH.dur = Math.max(400, n * wpx / pxPerSec() * 1000);
-    PH.anim = segs.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(-50%,0,0)" }], { duration: PH.dur, iterations: Infinity, easing: "linear" });
-    PH.anim.currentTime = prog * PH.dur;
-  } else {
-    // a new speed keeps the strip where it is
-    const dur = Math.max(400, PH.n * wpx / pxPerSec() * 1000);
-    if (Math.abs(dur - PH.dur) / PH.dur > 0.02) { const t = PH.anim.currentTime / PH.dur * dur; PH.anim.effect.updateTiming({ duration: dur }); PH.anim.currentTime = t; PH.dur = dur; }
-  }
-  const run = !S.paused && heroOn && !reduceMotion;
-  if (run && PH.anim.playState !== "running") PH.anim.play(); else if (!run && PH.anim.playState === "running") PH.anim.pause();
-}
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let phoneDue = true;
+
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   ease(Math.min(dt, 1 / 30)); loupeFollow(Math.min(dt, 1 / 30));
-  if (PHONE) { if (phoneDue) { phoneDue = false; phoneSync(); } }
-  else if (heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
+  if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
 }
 
@@ -693,7 +664,7 @@ function stuck() {
 let stuckOn = null; addEventListener("scroll", () => { if (stuckOn === null) stuckOn = requestAnimationFrame(() => { stuckOn = null; stuck(); }); }, { passive: true }); // once a frame at most
 $("up").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
 // skip the scroller's work while it is scrolled out of view
-let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; phoneDue = true; }).observe($("hero"));
+let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe($("hero"));
 
 // sliders
 const sliders = [["wght", "oW"], ["wdth", "oD"], ["yopq", "oH"]];
@@ -710,7 +681,7 @@ $("msg").addEventListener("keydown", e => { if (e.key === "Enter") { useTyped();
 let wordAtFocus = ""; $("msg").addEventListener("focus", () => { wordAtFocus = S.word; });
 $("msg").addEventListener("blur", () => { useTyped(); if (!$("msg").value.trim()) $("msg").value = S.word; });
 
-const setPause = p => { S.paused = p; blur(); keep(); phoneDue = true; };
+const setPause = p => { S.paused = p; blur(); keep(); };
 function stepWord(d) { S.wi = (S.wi + d + WORDS.length) % WORDS.length; setWord(WORDS[S.wi]); $("msg").value = S.word; placeTick(); }
 addEventListener("keydown", e => {
   if (e.target.closest("input:not([type=range])")) return;
