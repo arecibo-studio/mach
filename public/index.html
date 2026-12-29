@@ -161,6 +161,19 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 #grid div{display:grid;place-items:center;height:var(--cellH,112px);position:relative;font-size:var(--gfs,52px)!important;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font:400 52px/1 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
 #grid div span{position:absolute;left:6px;bottom:5px}
 #grid div span.ch{left:auto;right:6px}
+/* in use: three posters and a T-shirt, set live in the font at the settings above */
+.uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.poster{position:relative;aspect-ratio:1/1.414;overflow:hidden;background:var(--ink);color:var(--bg0);display:flex;flex-direction:column;justify-content:space-between;padding:4%}
+.poster p{display:flex;justify-content:space-between;margin:0;font:var(--small)}
+.stack{font:400 20px/.6997 Mach,sans-serif;font-variation-settings:var(--fv);display:flex;flex-direction:column}
+.stack div,.huge span{white-space:pre}
+.poster.low{justify-content:flex-end;gap:4%}.poster.low .stack{flex:1;justify-content:space-between}
+.poster.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.huge{position:absolute;inset:0;display:grid;place-items:center;font:400 20px/.6997 Mach,sans-serif;font-variation-settings:var(--fv)}
+.poster.tee{background:none;padding:0}.tee svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink)}
+.chest{position:absolute;left:31%;right:31%;top:35%}
+@media (max-width:699px){.uses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#spec .kcopy a{padding:0}
 #spec footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1.5px solid var(--ink);padding-top:16px;margin-top:8px}
 #spec a,#spec button.up{color:var(--ink);background:none;border:0;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
 </style>
@@ -183,6 +196,18 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
   </div>
   <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
   <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
+  <div class="row" id="use"><div class="lab">In use<small>type a word above to set your own</small></div>
+    <div class="uses" aria-hidden="true">
+      <div class="poster"><div class="stack" id="uWord"></div><p><span>Mach</span><span>arecibo.studio</span></p></div>
+      <div class="poster line"><div class="huge"><span id="uBig"></span></div></div>
+      <div class="poster low"><div class="stack" id="uLines"><div>CREATE</div><div>WORLDS</div><div>ENGAGE</div><div>LIFE</div></div><p><span>Mach</span><span>arecibo.studio</span></p></div>
+      <div class="poster tee"><svg viewBox="0 0 400 566"><path d="M145 112C162 134 238 134 255 112L300 126C322 134 334 146 342 166L380 254L324 280L304 238V454H96V238L76 280L20 254L58 166C66 146 78 134 100 126Z"/></svg><div class="stack chest" id="uTee"></div></div>
+    </div>
+  </div>
+  <div class="row"><div class="lab">Made by<small>Arecibo.Studio</small></div>
+    <p class="kcopy">Mach is drawn by Graham Anderson, an independent creative director in Edinburgh. See more at <a href="https://arecibo.studio">arecibo.studio</a></p></div>
+  <div class="row"><div class="lab">Get Mach<small>licences</small></div>
+    <p class="kcopy">Mach isn’t on sale yet. To use it in a project, or to hear when it’s out, email <a href="mailto:hello@arecibo.studio?subject=Mach">hello@arecibo.studio</a></p></div>
   <footer><span>Mach Rounded Variable · font 21<span id="verF"></span></span><button type="button" class="up" id="up">Back to the top</button></footer>
 </section>
 
@@ -588,6 +613,24 @@ function renderConstruct() {
   }
 }
 function layoutConstruct(n) {} // the big grid is simply the full width
+// in use: the word is broken into lines of whichever length fills the poster best; it only re-breaks when that is
+// clearly better, so it doesn't flicker as the sliders move
+let useN = 0, useW = "";
+function layoutUse() {
+  const word = [...(S.word || "Mach").toUpperCase()], key = word.join(""), box = $("uWord"), P = box.parentElement, W = box.clientWidth, H = P.clientHeight * 0.86, GAP = 0.1;
+  const cut = n => { const o = []; for (let i = 0; i < word.length; i += n) o.push(word.slice(i, i + n).join("")); return o; };
+  const size = L => Math.min(W * 100 / Math.max(...L.map(t => textWidth(t, 100))), H / (L.length * CAP + (L.length - 1) * GAP));
+  let best = 1, top = 0; for (let n = 1; n <= word.length; n++) { const f = size(cut(n)); if (f > top) { top = f; best = n; } }
+  if (key !== useW || !useN || top > size(cut(useN)) * 1.12) useN = best;
+  const L = cut(useN), f = size(L), rows = Math.max(L.length, Math.floor((H / f + GAP) / (CAP + GAP)));
+  // the lines go round again until the poster is full
+  const div = t => `<div>${esc(t)}</div>`, html = Array.from({ length: Math.min(rows, 40) }, (_, i) => div(L[i % L.length])).join("");
+  if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; $("uBig").textContent = word[0]; $("uTee").innerHTML = L.map(div).join(""); useW = key; }
+  box.style.fontSize = f + "px"; box.style.gap = f * GAP + "px";
+  $("uBig").parentElement.style.fontSize = P.clientHeight * 0.86 / CAP + "px";
+  fitLines($("uLines")); const c = $("uTee"), cf = Math.min(c.clientWidth * 100 / Math.max(...L.map(t => textWidth(t, 100))), c.parentElement.clientHeight * 0.3 / (L.length * (CAP + GAP)));
+  c.style.fontSize = cf + "px"; c.style.gap = cf * GAP + "px";
+}
 function layoutSpec() {
   const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10;
   fitSame($("upper")); fitSame($("figs"));
@@ -595,6 +638,7 @@ function layoutSpec() {
   layoutKerning(n, gut); layoutConstruct(n);
   const fs = columns($("grid"), ALL, n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
   $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
+  if (rowsOn.has($("use"))) layoutUse();
   if (!gradDone) { gradDone = true; gradPos(); }
 }
 let gradDone = false;
@@ -708,7 +752,7 @@ addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true }
 addEventListener("resize", () => { geo(); specDirty = true; fill(); draw(); });
 new IntersectionObserver(es => { specOn = es[0].isIntersecting; if (specOn) specDirty = true; }, { rootMargin: "-4px 0px" }).observe($("spec"));
 // which sections of the specimen are on screen: only those follow the sliders frame by frame
-const rowsOn = new Set(), rowIO = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? rowsOn.add(e.target) : rowsOn.delete(e.target); }, { rootMargin: "-4px 0px" });
+const rowsOn = new Set(), rowIO = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? rowsOn.add(e.target) : rowsOn.delete(e.target); specDirty = true; }, { rootMargin: "-4px 0px" });
 document.querySelectorAll("#spec > .row").forEach(r => rowIO.observe(r)); // a sliver at the edge (the bar's fraction of a pixel) isn't on screen
 new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-4px 0px" }).observe($("construct"));
 
