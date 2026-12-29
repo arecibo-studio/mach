@@ -315,10 +315,12 @@ function applyType(all) { // the settings shown now, on whatever is on screen (e
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
   // once the sliders settle or when it comes back into view
   if (heroOn || all) { segs.style.fontVariationSettings = fv; for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv); sizeTargets(); heroFv = fv; }
-  if (specOn) { for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
-  if ([...rowsOn].some(r => r.id !== "construct")) specDirty = true;
+  // on a phone the specimen under the sliders follows every fifth of a second while they move, the type at the top every frame
+  const rowsNow = !PHONE || all || performance.now() - rowT > 200;
+  if (specOn && rowsNow) { rowT = performance.now(); for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
+  if (rowsNow && [...rowsOn].some(r => r.id !== "construct")) specDirty = true;
 }
-let heroFv = "";
+let heroFv = "", rowT = 0;
 let specDirty = true, specOn = false, specT = 0;
 // the text gradients run across the whole page width, lined up with the page whatever the block's own position
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
@@ -333,7 +335,7 @@ let phoneOdd = false, heroLate = false, busyT = -1e9;
 function ease(dt) {
   let typeMoving = false, sizeMoving = false, colMoving = false;
   for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
-  const skip = PHONE && (phoneOdd = !phoneOdd); // on a phone, every other frame
+  const skip = false; // every frame now that there's no scroller on a phone; the specimen is what's spaced out below
   if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(!typeMoving); D._applied = fvOf(); }
   if (heroFv !== D._applied && (heroOn || !typeMoving)) { applyType(true); placeHero(); } // the top catches up
   // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
@@ -346,8 +348,10 @@ function ease(dt) {
   if (heroLate && heroOn && !skip) { heroLate = false; placeHero(); } // scrolled back up mid-change
   for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
   if (colMoving) paintColours();
-  // the specimen follows while it is on screen, a little less often than every frame
-  if (specDirty && specOn) { layoutSpec(); specDirty = false; }
+  // the specimen follows while it is on screen; while the sliders move on a phone it's laid out every fifth of a second
+  // rather than every frame, which is what made the type stutter there
+  const now = performance.now();
+  if (specDirty && specOn && (!PHONE || !typeMoving || now - specT > 200)) { layoutSpec(); specDirty = false; specT = now; }
   if (cOn) renderConstruct(); // only redraws when the settings or the character have changed
 }
 const pxPerSec = () => speedFor(D.wdth) * vh * 0.25;
