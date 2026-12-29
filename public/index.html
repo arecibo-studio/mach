@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mach, a variable typeface by Arecibo.Studio</title>
+<meta name="description" content="Mach is a variable typeface drawn on a grid. Type a word and stretch it with three sliders: weight, width and horizontal weight.">
+<link rel="canonical" href="https://mach.arecibo.studio/">
+<meta property="og:title" content="Mach, a variable typeface by Arecibo.Studio">
+<meta property="og:description" content="Type a word and stretch it with three sliders.">
+<meta property="og:url" content="https://mach.arecibo.studio/">
+<meta property="og:image" content="https://mach.arecibo.studio/link-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" id="favicon" href="data:,">
+<style>
+@font-face{font-family:Mach;src:url(Mach.woff?v=20p) format("woff");font-display:block}
+:root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--small)}
+:root{--small:500 8.125px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+/* all secondary text on the site is set the same way */
+.sl,.wd,#msg,#loading,#spec .lab,#spec .lab small,#spec .meta,.kcopy,#kOn,.kp>div i,.kcomp b,#grid div span,#spec footer,#spec button.up{font:var(--small);opacity:1;font-variant-numeric:tabular-nums}
+.mach{font-family:Mach,sans-serif;font-kerning:normal;font-weight:400;font-size:26px;line-height:1;white-space:nowrap;font-variation-settings:var(--fv)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{position:relative;height:calc(100vh - var(--barH,110px));height:calc(100svh - var(--barH,110px));overflow:hidden}
+/* the ticker: ordinary text in one strip that the graphics chip slides along (a transform), so the words are drawn once
+   and kerned the same way in every browser */
+#stage{position:absolute;inset:0;overflow:hidden}
+#segs{position:absolute;left:0;top:0;font-family:Mach,sans-serif;font-kerning:normal;line-height:1;white-space:pre;color:var(--tc,var(--ink))}
+#segs span{position:absolute;left:0;top:0}
+/* the scroller cross-fades to a new word: old copies fade out on their own layer, new ones fade in */
+.ghost{transition:opacity .8s cubic-bezier(.2,.6,.35,1)}
+#segs text.fadein{animation:freshFill .6s cubic-bezier(.65,0,.35,1)}
+/* a deleted letter in the small word fades out slowly and closes up */
+.gone{white-space:pre;transition:opacity .75s cubic-bezier(.2,.6,.35,1)}
+/* a newly typed letter fades in */
+.fresh{animation:freshIn .5s cubic-bezier(.65,0,.35,1)}
+@keyframes freshIn{from{opacity:0}}
+@keyframes freshFill{from{fill-opacity:0}}
+/* on a gradient page the type gets its own gradient, left to right across the screen */
+.gt{color:var(--tc,var(--ink))}
+:root.tg .gt{background:var(--tg) var(--bx,0px) 0/var(--pw,100vw) 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+
+#name{position:absolute;top:0;left:10px;width:max-content}
+#loading{position:absolute;inset:0;display:grid;place-items:center}
+</style>
+<section id="hero">
+<div id="stage" aria-label="Scrolling word"><div id="segs"></div></div>
+<div class="mach gt" id="name">Mach</div>
+<div id="loading">Loading the typeface…</div>
+</section>
+<div id="wordRow">
+  <div id="word" aria-label="Word"></div>
+</div>
+
+<style>
+#bar{position:sticky;top:0;bottom:0;z-index:5;padding:12px 10px 14px;background:var(--g) 0 0/100% 100% no-repeat;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px}
+#wordRow{position:absolute;left:10px;right:10px;top:0;display:flex;align-items:center;z-index:2}
+#drop{height:0}
+#word{position:absolute;left:0;top:0;font-family:Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);white-space:pre;line-height:1;color:var(--tc,var(--ink))}
+#word .wgone{position:absolute;top:0;transition:opacity .75s cubic-bezier(.2,.6,.35,1)}
+/* the word box sits with the sliders: a label and a line to type on */
+.wd{display:grid;flex:0 1 180px;align-self:flex-start;position:relative}
+/* a blinking ticker after the word, so it reads as type you can edit; the real caret takes over when you click in */
+#tick{position:absolute;top:1px;left:0;width:1px;height:9px;background:var(--ink);pointer-events:none;animation:blink 1.06s steps(1) infinite}
+.wd:focus-within #tick{display:none}
+@keyframes blink{50%{opacity:0}}
+#msg{width:100%;height:auto;line-height:1.2;color:var(--ink);background:transparent;border:0;border-radius:0;padding:0 1px;outline:none}
+/* the word's line runs level with the slider lines: label row + gap + half the slider height */
+.wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
+
+#sliders{display:flex;gap:28px;flex-wrap:wrap;flex:1 1 420px}
+.sl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:1 1 120px;max-width:220px}
+.sl output{font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:1.5px;background:var(--ink)}
+.sl input::-moz-range-track{height:1.5px;background:var(--ink)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;border-radius:50%;background:var(--ink);border:0;margin-top:-3.25px}
+.sl input::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:var(--ink);border:0}
+.sl input:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
+#dots{display:flex;gap:0;align-self:flex-end;margin-bottom:-2px}
+#ver{font:var(--small);color:var(--ink);align-self:center;margin-right:8px;opacity:.75}
+#dots button{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+#dots i{width:8px;height:8px;border-radius:50%;display:block}
+#dots button:active i{transform:scale(.85)}
+#dots button:focus-visible{outline:1.5px dashed var(--ink)}
+@media (max-width:600px){#bar{gap:8px 20px}#sliders{flex-wrap:wrap;gap:8px 14px;flex-basis:100%}.sl{flex:1 1 0;min-width:70px}.wd{flex:1 0 100%;margin-bottom:0}.sl .long{display:none}#dots{margin-left:auto}}
+#bar.stuck{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 25%,transparent)}
+#down svg{transition:transform .25s}
+#bar.stuck #down svg{transform:rotate(180deg)}
+#down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#down svg path{vector-effect:non-scaling-stroke}
+</style>
+<div id="drop" aria-hidden="true"></div>
+<div id="bar">
+  <div id="sliders">
+    <label class="sl"><span>Weight</span><output id="oW"></output><input type="range" id="wght" min="100" max="1000" step="1"></label>
+    <label class="sl"><span>Width</span><output id="oD"></output><input type="range" id="wdth" min="100" max="200" step="1"></label>
+    <label class="sl"><span>Horizontal<span class="long"> weight</span></span><output id="oH"></output><input type="range" id="yopq" min="4" max="15" step="1"></label>
+    <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
+  </div>
+  <div id="dots" role="group" aria-label="Background">
+    <span id="ver" title="Which version of the page you're getting"></span>
+    <button type="button" id="rGrad" title="Random gradient" aria-label="Random gradient"><i id="iGrad"></i></button>
+    <button type="button" id="rBlock" title="Random block colour" aria-label="Random block colour"><i id="iBlock"></i></button>
+    <button type="button" id="down" title="See the whole alphabet" aria-label="See the whole alphabet"><svg viewBox="0 0 14 14"><path d="M7 1.5v10M2.5 7.5 7 12l4.5-4.5"/></svg></button>
+  </div>
+</div>
+
+<style>
+#spec{padding:48px 10px 40px;scroll-margin-top:var(--barH,110px)}
+#spec .row{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 0 16px;border-top:1.5px solid var(--ink)}
+#spec .lab{display:flex;gap:10px;align-items:baseline}
+
+#spec .meta{margin:12px 0 40px}
+/* kerning: copy, a grid of kerned pairs with their live values, and the word with kerning off and on */
+.kcopy{margin:0;max-width:62em}
+/* the grid: each character drawn over every piece its grid allows */
+.cg{display:grid;gap:0}
+.cg svg{display:block;width:100%;height:auto;overflow:visible}
+.cg .gp polygon{fill:none;stroke:#ff3b30;stroke-opacity:.75;stroke-width:1;vector-effect:non-scaling-stroke}
+.cg path{fill:var(--ink)}
+#kOn{margin-left:auto;background:none;border:0;padding:0 0 1px;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--ink)}
+#kerning .lab{width:100%}
+.kp>div{position:relative;display:flex;justify-content:flex-start;padding-bottom:16px;white-space:pre}
+.kp>div i{position:absolute;bottom:0;left:0;font-style:normal}.kp>div i+i{left:auto;right:10px}
+#pairs.off>div>span,.kcomp #kOffW{font-kerning:none}
+.kcomp div{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:end;gap:8px;padding:6px 0}
+.kcomp span{font:400 60px/.82 Mach,sans-serif;font-variation-settings:var(--fv);white-space:pre;display:block}
+.big{display:grid;row-gap:.1em;font:400 56px/.82 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
+.big span{display:flex;justify-content:center;white-space:pre}
+/* the alphabet as kerned lines, each one run out to the full width */
+.lines{font:400 56px/.6997 Mach,sans-serif;font-variation-settings:var(--fv);font-kerning:normal;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.lines div{white-space:pre}
+#punct span{justify-content:flex-start}
+#meas,#measHero{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;font-family:Mach,sans-serif;font-variation-settings:var(--fv);font-kerning:normal;line-height:1;font-size:100px;height:0;overflow:hidden}
+#meas i{font-style:normal;display:inline-block}
+#grid{display:grid;border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+/* hovering the character set: a square floats up beside the pointer showing that character large */
+#loupe{position:fixed;left:0;top:0;width:min(75vw,100vh);height:min(75vw,100vh);background:color-mix(in srgb,var(--ink) 85%,transparent);color:var(--bg0);display:grid;place-items:center;pointer-events:none;z-index:20;transform:scale(0);transition:transform .35s cubic-bezier(.65,0,.35,1);font-family:Mach,sans-serif;font-variation-settings:var(--fv);line-height:1;white-space:pre}
+#loupe.on{transform:scale(1)}
+#loupe .gl{grid-area:1/1;transition:opacity .25s cubic-bezier(.65,0,.35,1)}
+#loupe .gl.out{transition:opacity .9s cubic-bezier(.2,.6,.35,1)} /* starts fading straight away, then tails off */
+/* the same small code and character as the cells, in the corners of the zoom box */
+#loupe b{position:absolute;bottom:8px;font:var(--small);font-variation-settings:normal;white-space:pre}
+#lCode{left:10px}#lChar{right:10px}
+#grid div{display:grid;place-items:center;height:var(--cellH,112px);position:relative;font-size:var(--gfs,52px)!important;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font:400 52px/1 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
+#grid div span{position:absolute;left:6px;bottom:5px}
+#grid div span.ch{left:auto;right:6px}
+#spec footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1.5px solid var(--ink);padding-top:16px;margin-top:8px}
+#spec a,#spec button.up{color:var(--ink);background:none;border:0;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+</style>
+<section id="spec" aria-label="Type specimen">
+  <div id="meas" aria-hidden="true"></div>
+  <div id="measHero" aria-hidden="true"></div>
+  <p class="meta">Mach Rounded Variable. Three axes: weight 100 to 1000, width 100 to 200, horizontal weight 4 to 15. Everything below follows the sliders above.</p>
+  <div class="row"><div class="lab">Uppercase<small>A to Z</small></div><div class="lines gt" id="upper"></div></div>
+  <div class="row"><div class="lab">Figures<small>0 to 9</small></div><div class="lines gt" id="figs"></div></div>
+  <div class="row"><div class="lab">Punctuation<small>and symbols</small></div><div class="lines gt" id="punct"></div></div>
+  <div class="row" id="kerning"><div class="lab">Kerning<small>shape to shape</small><button type="button" id="kOn" aria-pressed="true">Kerning on</button></div>
+    <p class="kcopy">Mach is a grid face: every letter is built from the same few strokes, so letters can only meet each other in a handful of ways. Its kerning is set shape to shape rather than pair by pair. Once one pairing sits right, every pair whose facing sides share those shapes gets the same space, so 412 kerned pairs come from a few dozen decisions. Spacing is set at six points (light and heavy, each at regular, wide and extended width) and blends between them as you move the sliders. Heavy is set at weight 800; above that the diagonals stretch, and every kerned pair is drawn in by just enough to hold its spacing. The pairs below show their kerning live, in font units, at the settings above.</p>
+    <div class="big gt kp" id="pairs"></div>
+    <div class="kcomp gt"><div><b>Off</b><span id="kOffW"></span></div><div><b>On</b><span id="kOnW"></span></div></div>
+  </div>
+  <div class="row" id="construct"><div class="lab">Grid<small>how every letter is built</small></div>
+    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The faint shapes are every piece the grid allows at the settings above, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it.</p>
+    <div class="cg" id="cgUpper"></div>
+    <div class="lab">Punctuation<small>on the same grid</small></div>
+    <div class="cg" id="cgPunct"></div>
+  </div>
+  <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
+  <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
+  <footer><span>Mach Rounded Variable · font 20<span id="verF"></span></span><button type="button" class="up" id="up">Back to the top</button></footer>
+</section>
+
+<script src="engine.js?v=18"></script>
+<script>
+{
+// a few words about the future; the arrow keys step through them
+const WORDS = ["Future", "Tomorrow", "Ahead", "Next", "Soon", "Beyond", "Onward", "Horizon"];
+// backgrounds: a random gradient (left to right, 90°) or a random block colour, with type in a colour that reads on it
+const hex = (h, sat, l) => { const f = n => { const k = (n + h / 30) % 12, a = sat * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return `#${f(0)}${f(8)}${f(4)}`; };
+const lum = c => { const v = [1, 3, 5].map(i => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+// the type colour that reads best against every colour in the background
+const inkFor = stops => ["#000000", "#ffffff"].map(c => [c, Math.min(...stops.map(s => contrast(c, s)))]).sort((p, q) => q[1] - p[1])[0][0];
+// duotone greys: the page and the type each get their own random grey, from charcoal (#1c1c1c) to snowy white (#f8f8f8)
+const grey = l => { const v = Math.round(28 + l * (248 - 28)).toString(16).padStart(2, "0"); return `#${v}${v}${v}`; };
+const inkGrey = () => grey(Math.random()); // fully random, any grey at all, even close to the page
+// three-point gradients: page and type each run through three greys, start, middle and end
+function randomGradient() {
+  const base = Math.random(), page = [0, 1, 2].map(() => Math.min(1, Math.max(0, base + rnd(-0.3, 0.3))));
+  // the type mirrors the page (light where the page is dark) and is pushed further apart, so its gradient shows
+  const t = page.map(v => Math.min(1, Math.max(0, 1 - v + rnd(-0.2, 0.2))));
+  return { s: page.map(grey), ink: grey((t[0] + t[1] + t[2]) / 3), t: t.map(grey) };
+}
+function randomBlock() { const bg = grey(Math.random()); return { s: [bg, bg, bg], ink: inkGrey([bg]) }; }
+const START = { s: ["#2a2a2a", "#2a2a2a"], ink: "#d9d9d9" };
+const CAP = 459 / 656, NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+// speed is locked to the width: 2 at the narrowest, 6 at the widest
+const speedFor = wdth => 2 + 4 * (wdth - 100) / 100;
+const oneWord = v => (v || "").trim().split(/\s+/)[0] || "";
+let S = { word: WORDS[0], wi: 0, wght: 400, wdth: 100, yopq: 15, bg: START, paused: false };
+try { const o = JSON.parse(localStorage.getItem("mach-scroller-3") || "{}"); for (const k in S) if (k in o) S[k] = o[k]; } catch (e) {}
+const keep = () => { try { localStorage.setItem("mach-scroller-3", JSON.stringify(S)); } catch (e) {} };
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+
+const svg = $("stage"), segs = $("segs");
+// on a phone (a touch screen with no hover) the ticker is drawn three screens wide and slid along as a whole by the
+// graphics chip, so it is only redrawn every two screens of travel. Its gradient then travels with the words,
+// reflected so it has no seams. Add ?phone=1 or ?phone=0 to the address to force either way
+const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
+if (PHONE) document.documentElement.classList.add("phone");
+$("ver").textContent = PHONE ? "Phone" : "Desktop"; $("verF").textContent = PHONE ? " · phone version" : " · desktop version";
+let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
+
+// Everything eases: the sliders, the colours and the layout move towards where they are going with a soft spring,
+// so each change starts slowly, speeds up and settles, rather than jumping. S holds where things are going, D what is shown.
+const W0 = 8.5; // spring speed: about two thirds of a second to settle
+const D = { wght: S.wght, wdth: S.wdth, yopq: S.yopq, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] }, V = { wght: 0, wdth: 0, yopq: 0, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] };
+const T = { fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] };
+function spring(obj, vel, key, target, dt, eps) {
+  const x = obj[key], v = vel[key], a = W0 * W0 * (target - x) - 2 * W0 * v, nv = v + a * dt, nx = x + nv * dt;
+  if (Math.abs(target - nx) < eps && Math.abs(nv) < eps * 4) { obj[key] = target; vel[key] = 0; return false; }
+  obj[key] = nx; vel[key] = nv; return true;
+}
+// colours are greys: one number each (0 to 255) for the page's two stops, the type's two stops and the solid type colour
+const g2n = c => { const h = /^#?([0-9a-f]{6})$/i.exec(c || ""); if (!h) return 128; const n = parseInt(h[1], 16); return (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3; };
+const n2g = n => { const v = Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0"); return `#${v}${v}${v}`; };
+function colourTargets() {
+  const p = S.bg && S.bg.s ? S.bg : START;
+  const three = a => a.length >= 3 ? a.slice(0, 3) : [a[0], n2g((g2n(a[0]) + g2n(a[a.length - 1])) / 2), a[a.length - 1]]; // older saved two-stop colours
+  const s3 = three(p.s), t3 = Array.isArray(p.t) && p.t.length >= 2 ? three(p.t) : [p.ink, p.ink, p.ink];
+  T.c = [...s3.map(g2n), ...t3.map(g2n), g2n(p.ink)];
+  $("iBlock").style.background = inkFor(s3);
+  $("iGrad").style.background = "linear-gradient(90deg, #ffffff, #9a9a9a)";
+}
+function paintColours() {
+  const [b0, b1, b2, t0, t1, t2, ink] = D.c.map(n2g), r = document.documentElement.style;
+  r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1);
+  r.setProperty("--tc", t1); // the type: one flat colour, no gradient
+}
+const fvOf = () => `"wght" ${D.wght.toFixed(1)}, "wdth" ${D.wdth.toFixed(2)}, "YOPQ" ${D.yopq.toFixed(2)}`;
+// Mach at the top and the word at the bottom always run the full width; the scroller takes the height left between them
+const ASC = 560 / 656, M = 10, GAP = 14; // the font's ascender, the edge margin, the space around the scroller
+// measured to fractions of a pixel: whole-pixel steps here made Mach twitch as it eased
+function natural(e) { const was = e.style.fontSize, hid = e.hidden; e.hidden = false; e.style.fontSize = "100px"; const w = e.getBoundingClientRect().width || 1; e.style.fontSize = was; e.hidden = hid; return w; }
+function sizeTargets() { // what size Mach and the word need to be to fill the width, at the settings shown now
+  vw = $("hero").clientWidth; vh = $("hero").clientHeight;
+  barH = $("bar").offsetHeight;
+  W100.clear(); // read everything the hero needs now, in one go, before anything on the page changes again this frame
+  for (const t of ["Mach", "H", S.word || " ", scrollWord ?? S.word ?? " ", ...list.map(s => s.el.textContent)]) w100(t);
+  T.fN = 100 * (vw - 20) / w100("Mach"); T.fW = 100 * (vw - 20) / Math.max(w100(S.word || " "), w100("H"));
+}
+function placeHero() { // Mach, the word and the scroller from the sizes shown now, keeping the middle of the scroller still
+  const k = anchor(), fN = D.fN, fW = D.fW;
+  $("name").style.fontSize = fN + "px"; $("word").style.fontSize = fW + "px";
+  $("name").style.top = (M - (ASC - CAP) * fN) + "px";
+  // the word always sits on the bottom edge. The scroller is never shorter than Mach: past that point
+  // the word grows up over the scroller instead of squeezing it, and over Mach too if it has to, always full width
+  const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
+  $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
+  $("drop").style.height = "0px";
+  fs = Math.max(20, vh - top - bottom) / CAP; base = vh - bottom; gap = 0; // the copies run straight on, with no space between them
+  segs.style.fontSize = fs + "px";
+  reanchor(k);
+}
+function applyType() { // the settings shown now, everywhere
+  const fv = fvOf(); segs.style.fontVariationSettings = fv;
+  for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv);
+  if (specOn) for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", fv);
+  sizeTargets(); specDirty = true;
+}
+let specDirty = true, specOn = false, specT = 0;
+// the text gradients run across the whole page width, lined up with the page whatever the block's own position
+function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
+  for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
+function geo() { // a jump, with no easing: used at the start and when the window changes size
+  gradPos();
+  document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px");
+  applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
+}
+// one step of the easing, run every frame; returns whether anything is still moving
+let phoneOdd = false, heroLate = false, busyT = -1e9;
+function ease(dt) {
+  let typeMoving = false, sizeMoving = false, colMoving = false;
+  for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
+  const skip = PHONE && (phoneOdd = !phoneOdd); // on a phone, every other frame
+  if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(); D._applied = fvOf(); }
+  // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
+  if (!typeMoving && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root); specDirty = true; }
+  sizeMoving = spring(D, V, "fN", T.fN, dt, 0.01) | spring(D, V, "fW", T.fW, dt, 0.01);
+  if (typeMoving || sizeMoving) busyT = performance.now();
+  if (sizeMoving || typeMoving) { if (!skip) placeHero(); else heroLate = true; }
+  else if (heroLate) { heroLate = false; placeHero(); } // a skipped last frame still lands
+  for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
+  if (colMoving) paintColours();
+  // the specimen follows while it is on screen, a little less often than every frame
+  if (specDirty && specOn) { layoutSpec(); specDirty = false; }
+  if (cOn && (!typeMoving || performance.now() - cT > 400)) { renderConstruct(); cT = performance.now(); }
+}
+const pxPerSec = () => speedFor(D.wdth) * vh * 0.25;
+const blur = () => {}; // motion blur taken out
+
+// the word the scroller is running: it only takes up a newly typed word once you pause, and the copies already
+// running keep theirs, so the new word simply follows on after the last of them
+let scrollWord = null;
+function makeSeg() { const el = document.createElement("span"); el.textContent = (scrollWord ?? S.word) || " "; segs.appendChild(el); return { el, x: 0, w: 0 }; }
+// a word is never narrower than one letter: a single punctuation mark takes the full grid width, like a letter
+const measure = s => { s.w = Math.max(w100(s.el.textContent), w100("H")) * fs / 100; };
+let rebasing = false;
+function fill() {
+  while (list.length && list[0].x + list[0].w < -2) {
+    // the next copy always follows on from the one leaving, even when the gap is wider than the screen
+    if (list.length === 1) { const o = list[0], n = makeSeg(); measure(n); n.x = o.x + o.w + gap; list.push(n); }
+    list[0].el.remove(); list.shift();
+  }
+  if (!list.length) { const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); }
+  const right = vw + 2;
+  while (true) { const l = list[list.length - 1]; if (l.x + l.w + gap > right) break; const s = makeSeg(); measure(s); s.x = l.x + l.w + gap; list.push(s); }
+}
+// positioned with x and y (not a transform) so the type's gradient stays fixed to the screen while the letters move through it
+let off = 0, offBase = null;
+function draw() {
+  // a copy keeps the x it was given; only the group moves. A copy whose place no longer matches (a new one, or after
+  // a resize) is given a fresh x
+  if (Math.abs(off) > 1e5) { off = 0; for (const s of list) s.ax = null; }
+  const ny = (base - ASC * fs).toFixed(2), newY = ny !== offBase; offBase = ny; // the top of each copy's line, from its baseline
+  for (const s of list) {
+    if (s.ax == null || Math.abs(s.x - off - s.ax) > 0.05) { s.ax = s.x - off; s.el.style.left = s.ax.toFixed(2) + "px"; }
+    if (newY || !s.yset) { s.el.style.top = ny + "px"; s.yset = true; }
+  }
+  // at rest the strip is its own layer, slid by the graphics chip; while the type or its size is easing it is drawn
+  // with the rest of the page instead, so only what's on screen is redrawn each frame, not the whole strip
+  const glide = performance.now() - busyT > 400;
+  segs.style.willChange = glide ? "transform" : "auto";
+  segs.style.transform = glide ? `translate3d(${off.toFixed(2)}px,0,0)` : `translate(${off.toFixed(2)}px,0)`;
+}
+// when the type changes size, keep whatever is in the middle of the screen in the middle
+function anchor() {
+  const cx = vw / 2, a = list.find(s => s.x <= cx && cx <= s.x + s.w + gap) || list[0]; if (!a) return null;
+  const d = cx - a.x; return { a, f: a.w && d <= a.w ? d / a.w : 1, g: d > a.w && gap ? (d - a.w) / gap : 0 };
+}
+function reanchor(k) {
+  for (const s of list) measure(s); if (!k || !list.includes(k.a)) return;
+  const i = list.indexOf(k.a); k.a.x = vw / 2 - k.f * k.a.w - k.g * gap;
+  for (let j = i + 1; j < list.length; j++) list[j].x = list[j - 1].x + list[j - 1].w + gap;
+  for (let j = i - 1; j >= 0; j--) list[j].x = list[j + 1].x - gap - list[j].w;
+}
+// a changed word. The small word (and the kerning lines) change letter by letter: a new letter fades in where it goes,
+// a deleted one fades out slowly and closes up. The big scroller stops where it is while you type, then, once you pause,
+// cross-fades to the new word, the way the zoom box does, and carries on.
+const liveText = el => [...el.childNodes].filter(n => !(n.classList && n.classList.contains("gone"))).map(n => n.textContent).join("");
+// a typing caret at the end of the small word: it blinks while the word sits still and stays solid while you type
+function addCaret() { const w = $("word"); if (w.querySelector(".caret")) return; const c = document.createElement("i"); c.className = "caret"; c.setAttribute("aria-hidden", "true"); w.appendChild(c); placeCaret(w); }
+let keyingT = 0; function keying() { document.documentElement.classList.add("keying"); clearTimeout(keyingT); keyingT = setTimeout(() => document.documentElement.classList.remove("keying"), 900); }
+const setLetters = (el, w) => { el.innerHTML = [...w].map(c => `<span>${esc(c)}</span>`).join(""); };
+const isLetter = n => !(n.classList && (n.classList.contains("gone") || n.classList.contains("caret")));
+function placeCaret(el) { // the caret sits straight after the last letter that is staying, before any that are fading out
+  const c = el.querySelector(".caret"); if (!c) return; const live = [...el.childNodes].filter(isLetter);
+  el.insertBefore(c, live.length ? live[live.length - 1].nextSibling : el.firstChild); }
+function morph(el, w) {
+  const live = [...el.childNodes].filter(isLetter);
+  if (live.length === 1 && live[0].nodeType === 3) { const t = live[0].textContent; live[0].remove(); for (const c of t) { const sp = document.createElement("span"); sp.textContent = c; el.appendChild(sp); } return morph(el, w); }
+  const old = live.map(n => n.textContent).join("");
+  let p = 0; while (p < old.length && p < w.length && old[p] === w[p]) p++;
+  let q = 0; while (q < old.length - p && q < w.length - p && old[old.length - 1 - q] === w[w.length - 1 - q]) q++;
+  for (const n of live.slice(p, old.length - q)) { // leaving: fades out slowly where it stands, then is taken away
+    n.className = "gone"; void n.offsetWidth; n.style.opacity = 0;
+    setTimeout(() => n.remove(), 800); }
+  const before = live[old.length - q] || null, anchorNode = before && before.parentNode === el ? before : null;
+  for (const c of w.slice(p, w.length - q)) { const sp = document.createElement("span"); sp.className = "fresh"; sp.textContent = c; el.insertBefore(sp, anchorNode); }
+  placeCaret(el);
+}
+// the small word, letter by letter: new letters fade in, deleted ones fade out where they stood. Once the fades are
+// over the letters are joined back into one run of text, so every browser kerns the whole word
+let joinT = 0;
+function morphSvg(t, w) {
+  clearTimeout(joinT);
+  if ([...t.childNodes].some(n => n.nodeType === 3)) { const txt = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("");
+    for (const n of [...t.childNodes]) if (n.nodeType === 3) n.remove();
+    const first = t.firstChild; for (const c of txt) { const sp = document.createElement("span"); sp.textContent = c; t.insertBefore(sp, first); } }
+  const live = [...t.children].filter(n => !n.classList.contains("wgone"));
+  const old = live.map(n => n.textContent).join("");
+  let p = 0; while (p < old.length && p < w.length && old[p] === w[p]) p++;
+  let q = 0; while (q < old.length - p && q < w.length - p && old[old.length - 1 - q] === w[w.length - 1 - q]) q++;
+  // a leaving letter is lifted out of the word straight away, so the letters after it (or one typed in its place)
+  // close up at once; a copy of it fades out on its own, exactly where it was
+  const leaving = live.slice(p, old.length - q);
+  if (leaving.length) {
+    const ghost = document.createElement("span"); ghost.className = "wgone"; ghost.setAttribute("aria-hidden", "true");
+    ghost.style.left = leaving[0].offsetLeft + "px"; ghost.textContent = leaving.map(n => n.textContent).join(""); t.appendChild(ghost);
+    requestAnimationFrame(() => requestAnimationFrame(() => { ghost.style.opacity = 0; })); setTimeout(() => ghost.remove(), 850);
+    for (const n of leaving) n.remove();
+  }
+  const kept = [...t.children].filter(n => !n.classList.contains("wgone")), before = kept[p] || null;
+  for (const c of w.slice(p, w.length - q)) { const sp = document.createElement("span"); sp.className = "fresh"; sp.textContent = c; t.insertBefore(sp, before); }
+  joinT = setTimeout(() => joinWord(t), 900);
+}
+function joinWord(t) { if (t.querySelector(".wgone")) { joinT = setTimeout(() => joinWord(t), 200); return; } t.textContent = S.word || ""; }
+function setSvgLetters(t, w) { t.textContent = w; }
+let scrollBack = 0, ghosts = [];
+function setWord(w) {
+  const old = S.word || ""; if (w === old) return;
+  if (scrollWord === null) scrollWord = old;
+  S.word = w; keep();
+  keying(); morphSvg($("word"), w);
+  specDirty = true;
+  // while you type, the small word keeps its size, so it can run off the edge or fall short of it; once you pause it
+  // eases back to exactly the full width (and the big scroller eases to the room left), as the big word changes over
+  if (!list.length) { sizeTargets(); restartScroller(); return; }
+  // the scroller keeps moving with the old word while you type; once you pause, the old word fades out and the new one
+  // fades in, both still moving, the new one starting where the old copy in the middle of the screen starts
+  clearTimeout(scrollBack); scrollBack = setTimeout(crossToWord, 450);
+}
+function crossToWord() {
+  // the big text scales to the new word's size, and from the next copy on the scroller runs the new word: the copies
+  // already on their way keep the old one until they have scrolled off
+  setTimeout(sizeTargets, 300);
+  scrollWord = S.word;
+  while (list.length > 1 && list[list.length - 1].x >= vw) list.pop().el.remove();
+  fill();
+}
+function restartScroller() { for (const s of list) s.el.remove(); list = []; const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); fill(); draw(); }
+const swapWord = setWord;
+function tick(t) {
+  const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  ease(Math.min(dt, 1 / 30)); loupeFollow(Math.min(dt, 1 / 30));
+  if (heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
+  requestAnimationFrame(tick);
+}
+
+// the specimen below the scroller
+const UPPER_LINES = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXYZ"]; // the last line takes the sixth letter rather than leave Z alone
+const FIG_LINES = ["01234", "56789"];
+// punctuation in families; a line of narrow marks never grows past the size of a line of five letters
+const PUNCT_LINES = ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", FIGS = "0123456789", PUNCT = "!?¡¿.,:;…'\"‘’“”«»-–—_()[]{}/\\|@#$%&*+=<>^~°·•×£€";
+const ALL = [...(UPPER + FIGS + PUNCT)];
+const esc = c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c;
+let built = false;
+// the widest of these characters at a given size, at the current settings
+// measured once per frame from spans that stay in place (built the first time), at 100px, to fractions of a pixel,
+// so sizes that follow the sliders change smoothly instead of stepping
+const groups = new Map();
+function group(text, each, nokern, hero) {
+  const k = (hero ? "h" : "") + (each ? "e" : "w") + (nokern ? "n" : "") + text; let g = groups.get(k);
+  if (!g) { g = document.createElement("div"); if (nokern) g.style.fontKerning = "none";
+    g.innerHTML = each ? [...text].map(c => `<i>${esc(c)}</i>`).join("") : `<i>${esc(text)}</i>`; $(hero ? "measHero" : "meas").appendChild(g); groups.set(k, g); }
+  return g;
+}
+function widest(chars, size) { let w = 0; for (const i of group(chars, true).children) w = Math.max(w, i.getBoundingClientRect().width); return (w || 1) * size / 100; }
+const textWidth = (t, size, nokern) => (group(t, false, nokern).firstChild.getBoundingClientRect().width || 1) * size / 100;
+const W100 = new Map(); // widths at 100px of the hero's words at the settings shown now
+const w100 = t => { let w = W100.get(t); if (w == null) { w = group(t, false, false, true).firstChild.getBoundingClientRect().width || 1; W100.set(t, w); } return w; };
+// the kerned pairs shown, one of each kind of meeting, deepest first
+const PAIRS = ["TA", "LY", "FO", "EC", "CI", "SF", "YI", "RT", "AT", "AV"];
+function layoutKerning(n, gut) {
+  const el = $("pairs"), cell = el.clientWidth / n, w = Math.max(...PAIRS.map(p => textWidth(p, 100, true)));
+  el.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; el.style.fontSize = 100 * Math.max(10, cell - gut) / w + "px";
+  // each pair's kerning now, in the font's units (656 to the em): the pair's width less its two letters on their own
+  el.querySelectorAll(".kv").forEach(i => { const p = i.dataset.p, v = Math.round((textWidth(p, 100) - textWidth(p[0], 100) - textWidth(p[1], 100)) * 6.56 / 5) * 5;
+    i.textContent = v === 0 ? "0" : "\u2212" + Math.abs(v); });
+  // the word, kerning off and on, each as wide as the page allows at the same size
+  const word = (S.word || "Mach"), avail = $("kerning").clientWidth - 36, wOff = textWidth(word, 100, true);
+  const fs = Math.min(140, 100 * avail / wOff) + "px"; $("kOffW").style.fontSize = $("kOnW").style.fontSize = fs;
+  for (const id of ["kOffW", "kOnW"]) if ($(id).textContent !== word) $(id).textContent = word;
+}
+// the specimen is always divided into the same columns: 5 across on a wide screen, 3 on a narrow one (twice that for the
+// character set). The letters fill their column like Mach fills the top, so as they get wider they shrink in height.
+const across = () => document.documentElement.clientWidth < 700 ? 3 : 5;
+// each line kerned as one word and sized so it runs exactly the full width (line-height is the cap height, so the
+// caps sit edge to edge on their lines)
+function fitLines(el, cap = Infinity) { const W = el.clientWidth; for (const d of el.children) d.style.fontSize = Math.min(cap, W * 100 / textWidth(d.textContent, 100)) + "px"; }
+function columns(el, chars, n, pad = 0) {
+  const cell = el.clientWidth / n, g = widest(chars, 100), fs = 100 * Math.max(10, cell - pad) / g;
+  el.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; el.style.fontSize = fs + "px";
+  return fs;
+}
+function fitLine(el, base) { // one line that never runs past the edge, shrinking smoothly as it widens
+  const W = el.parentElement.clientWidth, w = textWidth(el.textContent, base); el.style.fontSize = (w > W ? base * W / w : base) + "px";
+}
+function specimen() {
+  if (!built) {
+    built = true;
+    for (const [id, lines] of [["upper", UPPER_LINES], ["figs", FIG_LINES], ["punct", PUNCT_LINES]]) $(id).innerHTML = lines.map(t => `<div>${esc(t)}</div>`).join("");
+    $("grid").innerHTML = ALL.map(c => `<div title="U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}">${esc(c)}<span>${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}</span><span class="ch">${esc(c)}</span></div>`).join("");
+    $("count").textContent = ALL.length + " characters";
+    $("pairs").innerHTML = PAIRS.map(p => `<div><span>${esc(p)}</span><i>${esc(p)}</i><i class="kv" data-p="${esc(p)}"></i></div>`).join("");
+  }
+}
+// ---------- the grid section: the same engine the builder uses, so these drawings match the font ----------
+const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b v2a v3c h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/", "%": "v0a v1a v4c v5c h0:0-1 h1:0-1 h2:4-5 h3:4-5 dL/ dU/+", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}};
+const specOf = k => GD.edits[k] || (E && E.GLYPHS[k]);
+// the builder's settings for the values shown now: width spreads over the two flat stretches and the diagonal run,
+// weight runs through the same knots as the font (400 Regular, 550 side gaps close, 800 the A closes)
+function cParams() {
+  const c = E.DEFAULTS.cols, wid = (D.wdth - 100) * 16.12, g1 = c[2] - c[1], gd = c[3] - c[2], tot = 2 * g1 + gd;
+  const e = Math.round(wid * g1 / tot), d = Math.round(wid * gd / tot);
+  const cols = [c[0], c[1], c[2] + e, c[3] + e + d, c[4] + 2 * e + d, c[5] + 2 * e + d], H = Math.round(D.yopq), F = 9;
+  const G = 4, max = E.weightMax(Object.assign({}, E.DEFAULTS, { cols, H, F, V: 100 }));
+  const k = [[100, 7], [200, 9], [350, 76], [370, 85], [400, 100], [550, (cols[2] - cols[1]) - G], [800, (cols[3] - cols[2]) - G], [1000, max]];
+  let V = k[k.length - 1][1]; for (let i = 0; i < k.length - 1; i++) { const [a, x] = k[i], [b, y] = k[i + 1]; if (D.wght <= b) { V = Math.round(x + (y - x) * (D.wght - a) / (b - a)); break; } }
+  return { V, H, F, cols };
+}
+const CANDS = (() => { const c = [];
+  for (let col = 0; col < 6; col++) for (const sp of ["a", "b", "c"]) c.push({ t: "v", col, sp });
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) c.push({ t: "h", r, i });
+  for (const side of ["L", "R"]) for (const z of ["U", "L"]) for (const dir of ["/", "\\"]) c.push({ t: "s", id: `s${side}${z}${dir}` });
+  for (const set of ["", "+"]) for (const z of ["U", "L"]) for (const dir of ["/", "\\"]) c.push({ t: "d", id: `d${z}${dir}${set}` });
+  return c; })();
+function candPoly(c, p) {
+  const { V, H, F } = p, zU = p.zoneU, zL = p.zoneL, ce = E.colEdges(p, { right: p.right });
+  const rowY = r => r === 0 ? [zU[0], zU[0] + H] : r === 1 ? [zU[1] - H, zU[1]] : r === 2 ? [zL[0], zL[0] + H] : [zL[1] - H, zL[1]];
+  if (c.t === "v") { const y = { a: [zU[0], zU[1]], b: [zU[1] - H, zL[0] + H], c: [zL[0], zL[1]] }[c.sp]; const x = ce.L[c.col], x2 = ce.R[c.col]; return [[x, y[0]], [x2, y[0]], [x2, y[1]], [x, y[1]]]; }
+  if (c.t === "h") { const [y0, y1] = rowY(c.r), xa = ce.L[c.i], xb = ce.R[c.i + 1]; return [[xa, y0], [xb, y0], [xb, y1], [xa, y1]]; }
+  return E.build(c.id, Object.assign({}, p, { rawDiag: true })).polys[0];
+}
+let cKey = "", cDirty = true, cT = 0, cOn = false;
+function renderConstruct() {
+  if (!E) return;
+  const base = cParams(), key = JSON.stringify(base); if (key === cKey) return; cKey = key;
+  const p = Object.assign({}, E.DEFAULTS, base, { right: true }), H = E.DEFAULTS.zoneL[1], ce = E.colEdges(p, { right: true });
+  const gw = Math.max(ce.R[5], ce.cols ? ce.cols[5] + p.F : 0);
+  let grid = ""; for (const c of CANDS) { try { const pts = candPoly(c, p); if (pts) grid += `<polygon points="${pts.map(q => q.map(v => +v.toFixed(1)).join(",")).join(" ")}"/>`; } catch (e) {} }
+  const cr = GD.corners, draw = ch => { const spec = specOf(ch); if (!spec) return "";
+    const g = E.glyphPath(spec, base), d = E.toPathRounded(g.loops, g.shift || 0, 0, { vs: 0, ac: cr.rOac, sq: cr.rO, ob: cr.rOob }, { vs: cr.rIvs, ac: cr.rIac, sq: cr.rI, ob: cr.rIob }, { s: { o: cr.rBo, i: cr.rBi }, d: { o: cr.rDo, i: cr.rDi } });
+    return `<svg viewBox="-16 -16 ${(gw + 32).toFixed(1)} ${H + 32}" aria-label="${esc(ch)} on its grid"><g class="gp">${grid}</g><path d="${d}"/></svg>`; };
+  $("cgUpper").innerHTML = [...UPPER].map(draw).join(""); $("cgPunct").innerHTML = [...PUNCT].filter(specOf).map(draw).join("");
+}
+function layoutConstruct(n) { for (const id of ["cgUpper", "cgPunct"]) $(id).style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; }
+function layoutSpec() {
+  const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10;
+  fitLines($("upper")); fitLines($("figs"));
+  fitLines($("punct"), $("punct").clientWidth * 100 / (5 * textWidth("H", 100))); // punctuation: full width, but never bigger than five letters would be
+  layoutKerning(n, gut); layoutConstruct(n);
+  const fs = columns($("grid"), ALL, n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
+  $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
+  if (!gradDone) { gradDone = true; gradPos(); }
+}
+let gradDone = false;
+$("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
+$("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: 0, behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
+// once the sliders reach the top they stay there as a header, and the arrow turns to point back up
+function stuck() {
+  const on = $("bar").getBoundingClientRect().top <= 0.5 && scrollY > 4, b = $("down");
+  $("bar").classList.toggle("stuck", on);
+  b.title = b.ariaLabel = on ? "Back to the top" : "See the whole alphabet";
+}
+addEventListener("scroll", stuck, { passive: true });
+$("up").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+// skip the scroller's work while it is scrolled out of view
+let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe($("hero"));
+
+// sliders
+const sliders = [["wght", "oW"], ["wdth", "oD"], ["yopq", "oH"]];
+for (const [id, o] of sliders) $(id).addEventListener("input", () => { S[id] = +$(id).value; $(o).textContent = S[id]; keep(); });
+function syncUI() { for (const [id, o] of sliders) { $(id).value = S[id]; $(o).textContent = S[id]; } }
+$("rGrad").addEventListener("click", () => { S.bg = randomGradient(); colourTargets(); keep(); });
+$("rBlock").addEventListener("click", () => { S.bg = randomBlock(); colourTargets(); keep(); });
+
+// your own word: typed in the box by the sliders; it changes a moment after you stop typing, or straight away on Enter
+let typing = 0;
+function useTyped() { clearTimeout(typing); const v = oneWord($("msg").value); if (v && v !== S.word) setWord(v); }
+$("msg").addEventListener("input", () => { const v = $("msg").value; if (/\s/.test(v)) $("msg").value = v.replace(/\s+/g, ""); useTyped(); });
+$("msg").addEventListener("keydown", e => { if (e.key === "Enter") { useTyped(); $("msg").blur(); } else if (e.key === "Escape") { $("msg").value = wordAtFocus; setWord(wordAtFocus); $("msg").blur(); } });
+let wordAtFocus = ""; $("msg").addEventListener("focus", () => { wordAtFocus = S.word; });
+$("msg").addEventListener("blur", () => { useTyped(); if (!$("msg").value.trim()) $("msg").value = S.word; });
+
+const setPause = p => { S.paused = p; blur(); keep(); };
+function stepWord(d) { S.wi = (S.wi + d + WORDS.length) % WORDS.length; setWord(WORDS[S.wi]); $("msg").value = S.word; placeTick(); }
+addEventListener("keydown", e => {
+  if (e.target.closest("input:not([type=range])")) return;
+  if (e.key === " " && heroOn) { e.preventDefault(); setPause(!S.paused); }
+  else if (e.target.type !== "range" && e.key === "ArrowRight") stepWord(1);
+  else if (e.target.type !== "range" && e.key === "ArrowLeft") stepWord(-1);
+  else if (e.key === "f" || e.key === "F") { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); }
+});
+
+// where the ticker sits: just after the end of the word in the box
+const ctx = document.createElement("canvas").getContext("2d");
+function placeTick() { const m = $("msg"), cs = getComputedStyle(m); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  $("tick").style.left = Math.min(m.clientWidth - 2, ctx.measureText(m.value || m.placeholder).width + 3) + "px"; }
+$("msg").addEventListener("input", placeTick); $("msg").addEventListener("blur", () => setTimeout(placeTick, 0));
+
+// the tab icon: a little ticker tape, MACH in light grey running through a dark square. Browsers that show a changing
+// icon (Chrome, Firefox, Edge) see it move; others keep its first frame. It stands still with reduced motion, and on
+// phones, which have no tab icon to watch
+function tapeIcon() {
+  const N = 64, cv = document.createElement("canvas"); cv.width = cv.height = N; const c = cv.getContext("2d"), link = $("favicon");
+  // MACH drawn by the engine, heavier than the font goes (thick stems, very thick horizontals), so it still reads at
+  // tab-icon size
+  const CAPU = 459, capPx = 34, k = capPx / CAPU, top = (N - capPx) / 2, cr = GD.corners;
+  const base = { V: 140, H: 48, F: 9, cols: E.DEFAULTS.cols }, tape = new Path2D(); let x0 = 0;
+  for (const ch of "MACH") { const spec = specOf(ch); if (!spec) continue;
+    const g = E.glyphPath(spec, base), d = E.toPathRounded(g.loops, x0 + (g.shift || 0), 0, { vs: 0, ac: cr.rOac, sq: cr.rO, ob: cr.rOob }, { vs: cr.rIvs, ac: cr.rIac, sq: cr.rI, ob: cr.rIob }, { s: { o: cr.rBo, i: cr.rBi }, d: { o: cr.rDo, i: cr.rDi } });
+    tape.addPath(new Path2D(d)); x0 += g.width + 120; }
+  const L = x0 + 200; // one run of the word, with a word space before the next
+  let x = 0;
+  const frame = () => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, N);
+    c.fillStyle = "#2a2a2a"; c.beginPath(); c.roundRect(0, 0, N, N, 12); c.fill(); c.save(); c.clip();
+    c.fillStyle = "#d9d9d9";
+    for (let u = -x; u * k < N; u += L) { c.setTransform(k, 0, 0, k, u * k, top); c.fill(tape); }
+    c.restore(); link.href = cv.toDataURL("image/png");
+  };
+  frame();
+  if (PHONE || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  setInterval(() => { x = (x + 30) % L; frame(); }, 90);
+}
+// the loupe: zooms up when the pointer enters the character set, swaps its character as it moves between cells,
+// follows the pointer, and zooms back down when it leaves
+const loupe = $("loupe"); let lspan = loupe.firstElementChild, lcur = "";
+// moving to another cell cross-fades: the new letter fades in on top while the old one fades out underneath.
+// While the box is closed the letter just swaps, so it zooms up already showing the right one.
+function loupeChar(c) {
+  if (lcur === c) return; lcur = c;
+  $("lCode").textContent = c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"); $("lChar").textContent = c;
+  // one size for every character (the size the widest one fits at), so a full stop stays small and low and a quote
+  // stays up at the top, in proportion to the letters, as they are on the grid. offsetWidth ignores the zoom
+  const size = Math.min(0.62 * loupe.offsetWidth / CAP, 100 * 0.72 * loupe.offsetWidth / widest(ALL, 100)) + "px";
+  const open = loupe.classList.contains("on") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!open) { loupe.querySelectorAll(".gl").forEach(e => { if (e !== lspan) e.remove(); }); lspan.textContent = c; lspan.style.fontSize = size; lspan.style.opacity = 1; return; }
+  const old = lspan, nu = document.createElement("span"); nu.className = "gl"; nu.textContent = c; nu.style.fontSize = size; nu.style.opacity = 0;
+  loupe.insertBefore(nu, $("lCode")); void nu.offsetWidth; nu.style.opacity = 1; old.classList.add("out"); old.style.opacity = 0;
+  setTimeout(() => { if (old !== lspan) old.remove(); }, 1000); lspan = nu; // each letter comes in quickly and leaves slowly, so passing over a few cells layers two or three at once
+}
+// three quarters of the screen wide (no taller than the window), centred on the pointer as far as it can be while staying
+// on screen. It trails the pointer slightly, easing after it each frame; when it opens it starts right where the pointer is.
+const LP = { x: 0, y: 0, tx: 0, ty: 0, mx: 0, my: 0 };
+function loupeTarget(x, y) { const b = loupe.offsetWidth, m = 0; // can run right up to the screen's edges
+  LP.tx = Math.max(m, Math.min(innerWidth - b - m, x - b / 2)); LP.ty = Math.max(m, Math.min(innerHeight - b - m, y - b / 2)); LP.mx = x; LP.my = y; }
+function loupePlace() { loupe.style.left = LP.x + "px"; loupe.style.top = LP.y + "px"; loupe.style.transformOrigin = `${LP.mx - LP.x}px ${LP.my - LP.y}px`; }
+function loupeFollow(dt) { if (!loupe.classList.contains("on")) return; const k = 1 - Math.exp(-dt * 9);
+  if (Math.abs(LP.tx - LP.x) + Math.abs(LP.ty - LP.y) < 0.2) return; LP.x += (LP.tx - LP.x) * k; LP.y += (LP.ty - LP.y) * k; loupePlace(); }
+$("grid").addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const cell = e.target.closest("#grid > div"); if (!cell) return;
+  loupeChar(cell.firstChild.textContent); loupeTarget(e.clientX, e.clientY);
+  if (!loupe.classList.contains("on")) { LP.x = LP.tx; LP.y = LP.ty; loupePlace(); loupe.classList.add("on"); } });
+$("grid").addEventListener("pointerleave", () => loupe.classList.remove("on"));
+addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true });
+
+addEventListener("resize", () => { geo(); specDirty = true; fill(); draw(); });
+new IntersectionObserver(es => { specOn = es[0].isIntersecting; if (specOn) specDirty = true; }, { rootMargin: "-4px 0px" }).observe($("spec")); // a sliver at the edge (the bar's fraction of a pixel) isn't on screen
+new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-4px 0px" }).observe($("construct"));
+
+function start(d) {
+  for (const k in S) if (d && k in d) S[k] = d[k];
+  S.word = oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15));
+  for (const k of ["wght", "wdth", "yopq"]) D[k] = S[k];
+  syncUI(); $("msg").value = S.word; specimen(); setSvgLetters($("word"), S.word); colourTargets(); D.c = T.c.slice(); paintColours(); geo();
+  const go = () => { $("loading").remove(); tapeIcon();
+    // the whole page starts at the current settings, so the specimen's first measurements are right
+    const fv0 = fvOf(); document.documentElement.style.setProperty("--fv", fv0); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", fv0); D._root = fv0;
+    geo(); layoutSpec(); setWord(S.word); placeTick(); requestAnimationFrame(tick); };
+  document.fonts.load("100px Mach").then(() => document.fonts.ready).then(go, go);
+}
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
