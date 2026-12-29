@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" id="favicon" href="data:,">
 <style>
-@font-face{font-family:Mach;src:url(Mach.woff?v=20p) format("woff");font-display:block}
+@font-face{font-family:Mach;src:url(Mach.woff?v=21p) format("woff");font-display:block}
 :root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -61,7 +61,7 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 
 <style>
 #bar{position:sticky;top:0;bottom:0;z-index:5;padding:12px 10px 14px;background:var(--g) 0 0/100% 100% no-repeat;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px}
-#wordRow{position:absolute;left:10px;right:10px;top:0;display:flex;align-items:center;z-index:2}
+#wordRow{position:absolute;left:10px;right:10px;top:0;display:flex;align-items:center;z-index:2;contain:layout paint style} /* resizing the word never re-lays the rest of the page */
 #drop{height:0}
 #word{position:absolute;left:0;top:0;font-family:Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);white-space:pre;line-height:1;color:var(--tc,var(--ink))}
 #word .wgone{position:absolute;top:0;transition:opacity .75s cubic-bezier(.2,.6,.35,1)}
@@ -122,9 +122,17 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 /* kerning: copy, a grid of kerned pairs with their live values, and the word with kerning off and on */
 .kcopy{margin:0;max-width:62em}
 /* the grid: each character drawn over every piece its grid allows */
-.cg{display:grid;gap:0}
+.cg{display:block}
+/* the characters to pick from, under the big one */
+#cgPick{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:18px}
+#cgPick button{width:24px;height:24px;padding:0;border:1px solid transparent;border-radius:50%;background:none;color:var(--ink);font:var(--small);display:grid;place-items:center;cursor:pointer;opacity:.7}
+#cgPick button:hover{opacity:1}
+#cgPick button[aria-pressed="true"]{opacity:1;border-color:var(--ink)}
+#cgPick button:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
 .cg svg{display:block;width:100%;height:auto;overflow:visible}
-.cg .gp polygon{fill:none;stroke:#ff3b30;stroke-opacity:.75;stroke-width:1;vector-effect:non-scaling-stroke}
+.cg .gp{fill:none;stroke:#ff3b30;stroke-opacity:.75;stroke-width:1;vector-effect:non-scaling-stroke}
+/* the doubled grid: the same grid moved right (and/or up) by a stroke plus the gap, where a character has double lines */
+.cg .gp2 path{fill:none;stroke:#ff3b30;stroke-opacity:.45;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .cg path{fill:var(--ink)}
 #kOn{margin-left:auto;background:none;border:0;padding:0 0 1px;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--ink)}
 #kerning .lab{width:100%}
@@ -169,17 +177,16 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
     <div class="kcomp gt"><div><b>Off</b><span id="kOffW"></span></div><div><b>On</b><span id="kOnW"></span></div></div>
   </div>
   <div class="row" id="construct"><div class="lab">Grid<small>how every letter is built</small></div>
-    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The faint shapes are every piece the grid allows at the settings above, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it.</p>
-    <div class="cg" id="cgUpper"></div>
-    <div class="lab">Punctuation<small>on the same grid</small></div>
-    <div class="cg" id="cgPunct"></div>
+    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The red shapes are every piece the grid allows at the settings above, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it. Pick a character below to see it on its grid.</p>
+    <div class="cg" id="cgOne"></div>
+    <div id="cgPick" role="group" aria-label="Pick a character to see on its grid"></div>
   </div>
   <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
   <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
-  <footer><span>Mach Rounded Variable · font 20<span id="verF"></span></span><button type="button" class="up" id="up">Back to the top</button></footer>
+  <footer><span>Mach Rounded Variable · font 21<span id="verF"></span></span><button type="button" class="up" id="up">Back to the top</button></footer>
 </section>
 
-<script src="engine.js?v=18"></script>
+<script src="engine.js?v=21"></script>
 <script>
 {
 // a few words about the future; the arrow keys step through them
@@ -273,12 +280,15 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   segs.style.fontSize = fs + "px";
   reanchor(k);
 }
-function applyType() { // the settings shown now, everywhere
-  const fv = fvOf(); segs.style.fontVariationSettings = fv;
-  for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv);
-  if (specOn) for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", fv);
-  sizeTargets(); specDirty = true;
+function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
+  const fv = fvOf();
+  // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
+  // once the sliders settle or when it comes back into view
+  if (heroOn || all) { segs.style.fontVariationSettings = fv; for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv); sizeTargets(); heroFv = fv; }
+  if (specOn) { for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
+  if ([...rowsOn].some(r => r.id !== "construct")) specDirty = true;
 }
+let heroFv = "";
 let specDirty = true, specOn = false, specT = 0;
 // the text gradients run across the whole page width, lined up with the page whatever the block's own position
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
@@ -294,18 +304,21 @@ function ease(dt) {
   let typeMoving = false, sizeMoving = false, colMoving = false;
   for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
   const skip = PHONE && (phoneOdd = !phoneOdd); // on a phone, every other frame
-  if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(); D._applied = fvOf(); }
+  if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(!typeMoving); D._applied = fvOf(); }
+  if (heroFv !== D._applied && (heroOn || !typeMoving)) { applyType(true); placeHero(); } // the top catches up
   // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
-  if (!typeMoving && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root); specDirty = true; }
+  if (!typeMoving && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root);
+    for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; }
   sizeMoving = spring(D, V, "fN", T.fN, dt, 0.01) | spring(D, V, "fW", T.fW, dt, 0.01);
   if (typeMoving || sizeMoving) busyT = performance.now();
-  if (sizeMoving || typeMoving) { if (!skip) placeHero(); else heroLate = true; }
+  if (sizeMoving || typeMoving) { if (!heroOn) heroLate = true; else if (!skip) placeHero(); else heroLate = true; }
   else if (heroLate) { heroLate = false; placeHero(); } // a skipped last frame still lands
+  if (heroLate && heroOn && !skip) { heroLate = false; placeHero(); } // scrolled back up mid-change
   for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
   if (colMoving) paintColours();
   // the specimen follows while it is on screen, a little less often than every frame
   if (specDirty && specOn) { layoutSpec(); specDirty = false; }
-  if (cOn && (!typeMoving || performance.now() - cT > 400)) { renderConstruct(); cT = performance.now(); }
+  if (cOn) renderConstruct(); // only redraws when the settings or the character have changed
 }
 const pxPerSec = () => speedFor(D.wdth) * vh * 0.25;
 const blur = () => {}; // motion blur taken out
@@ -439,7 +452,7 @@ function tick(t) {
 }
 
 // the specimen below the scroller
-const UPPER_LINES = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXYZ"]; // the last line takes the sixth letter rather than leave Z alone
+const UPPER_LINES = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
 const FIG_LINES = ["01234", "56789"];
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
 const PUNCT_LINES = ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
@@ -479,6 +492,8 @@ function layoutKerning(n, gut) {
 const across = () => document.documentElement.clientWidth < 700 ? 3 : 5;
 // each line kerned as one word and sized so it runs exactly the full width (line-height is the cap height, so the
 // caps sit edge to edge on their lines)
+// lines kerned as words, all at one size: the size at which the longest line runs exactly the full width
+function fitSame(el) { const W = el.clientWidth; let f = Infinity; for (const d of el.children) f = Math.min(f, W * 100 / textWidth(d.textContent, 100)); for (const d of el.children) d.style.fontSize = f + "px"; }
 function fitLines(el, cap = Infinity) { const W = el.clientWidth; for (const d of el.children) d.style.fontSize = Math.min(cap, W * 100 / textWidth(d.textContent, 100)) + "px"; }
 function columns(el, chars, n, pad = 0) {
   const cell = el.clientWidth / n, g = widest(chars, 100), fs = 100 * Math.max(10, cell - pad) / g;
@@ -498,7 +513,7 @@ function specimen() {
   }
 }
 // ---------- the grid section: the same engine the builder uses, so these drawings match the font ----------
-const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b v2a v3c h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/", "%": "v0a v1a v4c v5c h0:0-1 h1:0-1 h2:4-5 h3:4-5 dL/ dU/+", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}};
+const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ dU\\< dL\\>", "%": "v0a v1a v4c v5c h0:0-1 h1:0-1 h2:4-5 h3:4-5 dL/ dU/+", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "<": "v2b h0:3-5 h3:3-5 dU/ dL\\ prop", ">": "v3b h0:0-2 h3:0-2 dU\\+ dL/+ prop", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}};
 const specOf = k => GD.edits[k] || (E && E.GLYPHS[k]);
 // the builder's settings for the values shown now: width spreads over the two flat stretches and the diagonal run,
 // weight runs through the same knots as the font (400 Regular, 550 side gaps close, 800 the A closes)
@@ -524,23 +539,59 @@ function candPoly(c, p) {
   if (c.t === "h") { const [y0, y1] = rowY(c.r), xa = ce.L[c.i], xb = ce.R[c.i + 1]; return [[xa, y0], [xb, y0], [xb, y1], [xa, y1]]; }
   return E.build(c.id, Object.assign({}, p, { rawDiag: true })).polys[0];
 }
-let cKey = "", cDirty = true, cT = 0, cOn = false;
+let cKey = "", cDirty = true, cT = 0, cOn = false, cSel = "A"; // the character shown on the big grid
+// the grid itself, drawn the way the official grid is: six full-height stems, four full-width bands, each middle cross
+// as two pairs of straight lines running band edge to band edge from column edge to column edge, and the narrow slants
+// the full height of their zone. Every point is worked out once and shared, so lines meet exactly, with no stray ends
+function cleanGrid(p) {
+  const ce = E.colEdges(p, { right: true }), L = ce.L, R = ce.R, V = p.V, H = p.H, F = Math.min(p.F, V);
+  const [u0, u1] = p.zoneU, [l0, l1] = p.zoneL, gw = R[5], n = v => +v.toFixed(2);
+  const out = [], line = (a, b) => out.push(`M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`), shape = pts => out.push("M" + pts.map(q => `${n(q[0])} ${n(q[1])}`).join("L") + "Z");
+  for (let c = 0; c < 6; c++) shape([[L[c], u0], [R[c], u0], [R[c], l1], [L[c], l1]]);              // stems
+  for (const [y0, y1] of [[u0, u0 + H], [u1 - H, u1], [l0, l0 + H], [l1 - H, l1]]) shape([[0, y0], [gw, y0], [gw, y1], [0, y1]]); // bands
+  const shift = Math.max(0, ce.vr[3] - F);
+  for (const s of shift > 0.5 ? [0, shift] : [0]) for (const [z0, z1] of [[u0, u1], [l0, l1]]) {        // middle crosses
+    const xl = L[2] + s, xr = L[3] + s;
+    line([xl, z1 - H], [xr, z0]); line([xl + F, z1], [xr + F, z0 + H]);                                 // rising
+    line([xl + F, z0], [xr + F, z1 - H]); line([xl, z0 + H], [xr, z1]);                                 // falling
+  }
+  for (const [cA, cB] of [[0, 1], [4, 5]]) for (const [z0, z1] of [[u0, u1], [l0, l1]]) {             // side slants
+    shape([[L[cB], z0], [L[cB] + V, z0], [L[cA] + V, z1], [L[cA], z1]]); shape([[L[cA], z0], [L[cA] + V, z0], [L[cB] + V, z1], [L[cB], z1]]);
+  }
+  return out.join("");
+}
 function renderConstruct() {
   if (!E) return;
-  const base = cParams(), key = JSON.stringify(base); if (key === cKey) return; cKey = key;
+  const base = cParams(), key = JSON.stringify(base) + cSel; if (key === cKey) return; cKey = key;
   const p = Object.assign({}, E.DEFAULTS, base, { right: true }), H = E.DEFAULTS.zoneL[1], ce = E.colEdges(p, { right: true });
   const gw = Math.max(ce.R[5], ce.cols ? ce.cols[5] + p.F : 0);
-  let grid = ""; for (const c of CANDS) { try { const pts = candPoly(c, p); if (pts) grid += `<polygon points="${pts.map(q => q.map(v => +v.toFixed(1)).join(",")).join(" ")}"/>`; } catch (e) {} }
-  const cr = GD.corners, draw = ch => { const spec = specOf(ch); if (!spec) return "";
-    const g = E.glyphPath(spec, base), d = E.toPathRounded(g.loops, g.shift || 0, 0, { vs: 0, ac: cr.rOac, sq: cr.rO, ob: cr.rOob }, { vs: cr.rIvs, ac: cr.rIac, sq: cr.rI, ob: cr.rIob }, { s: { o: cr.rBo, i: cr.rBi }, d: { o: cr.rDo, i: cr.rDi } });
-    return `<svg viewBox="-16 -16 ${(gw + 32).toFixed(1)} ${H + 32}" aria-label="${esc(ch)} on its grid"><g class="gp">${grid}</g><path d="${d}"/></svg>`; };
-  $("cgUpper").innerHTML = [...UPPER].map(draw).join(""); $("cgPunct").innerHTML = [...PUNCT].filter(specOf).map(draw).join("");
+  // the whole grid as one shape, and the character as another: redrawn every frame while the sliders ease, so the
+  // grid stretches as smoothly as the type does
+  const grid = cleanGrid(p);
+  const cr = GD.corners, spec = specOf(cSel); let d = "";
+  if (spec) { const g = E.glyphPath(spec, base); d = E.toPathRounded(g.loops, g.shift || 0, 0, { vs: 0, ac: cr.rOac, sq: cr.rO, ob: cr.rOob }, { vs: cr.rIvs, ac: cr.rIac, sq: cr.rI, ob: cr.rIob }, { s: { o: cr.rBo, i: cr.rBi }, d: { o: cr.rDo, i: cr.rDi } }); }
+  // a character with double lines also shows the grid moved right (=r) and/or up (=u), as in the builder
+  // (=r one copy right, =rr two for a triple grid, =u one up, and any mix)
+  let nr = 0, nu = 0; for (const m of (spec || "").matchAll(/=(rr?u?|u)\b/g)) { nr = Math.max(nr, (m[1].match(/r/g) || []).length); if (m[1].includes("u")) nu = 1; }
+  const F = Math.min(p.F, p.V), dX = p.V + F, dY = p.H + F, moves = [];
+  for (let my = 0; my <= nu; my++) for (let mx = 0; mx <= nr; mx++) if (mx || my) moves.push([mx * dX, -my * dY]);
+  const padR = nr * dX, padU = nu * dY;
+  let svg = $("cgOne").firstElementChild;
+  if (!svg || svg.childElementCount !== 3) { $("cgOne").innerHTML = `<svg><path class="gp"/><g class="gp2"></g><path class="gl"/></svg>`; svg = $("cgOne").firstElementChild; }
+  svg.setAttribute("viewBox", `-16 ${(-16 - padU).toFixed(1)} ${(gw + 32 + padR).toFixed(1)} ${(H + 32 + padU).toFixed(1)}`); svg.setAttribute("aria-label", cSel + " on its grid" + (moves.length ? ", with the doubled grid" : ""));
+  svg.children[0].setAttribute("d", grid); svg.children[2].setAttribute("d", d);
+  svg.children[1].innerHTML = moves.map(([mx, my]) => `<path transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" d="${grid}"/>`).join("");
+  if (!$("cgPick").childElementCount) {
+    $("cgPick").innerHTML = ALL.filter(specOf).map(ch => `<button type="button" aria-pressed="${ch === cSel}" aria-label="${esc(ch)}" title="${esc(ch)}">${esc(ch)}</button>`).join("");
+    $("cgPick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cSel = b.textContent;
+      for (const x of $("cgPick").children) x.setAttribute("aria-pressed", x === b); renderConstruct(); });
+  }
 }
-function layoutConstruct(n) { for (const id of ["cgUpper", "cgPunct"]) $(id).style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; }
+function layoutConstruct(n) {} // the big grid is simply the full width
 function layoutSpec() {
   const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10;
-  fitLines($("upper")); fitLines($("figs"));
-  fitLines($("punct"), $("punct").clientWidth * 100 / (5 * textWidth("H", 100))); // punctuation: full width, but never bigger than five letters would be
+  fitSame($("upper")); fitSame($("figs"));
+  fitSame($("punct")); // punctuation too: one size, its longest line at the full width
   layoutKerning(n, gut); layoutConstruct(n);
   const fs = columns($("grid"), ALL, n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
   $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
@@ -621,6 +672,13 @@ function tapeIcon() {
 const loupe = $("loupe"); let lspan = loupe.firstElementChild, lcur = "";
 // moving to another cell cross-fades: the new letter fades in on top while the old one fades out underneath.
 // While the box is closed the letter just swaps, so it zooms up already showing the right one.
+// every character sits in a box one letter wide, the grid's width, so a narrow mark lands where it falls on the
+// grid (a full stop at the left, a closing bracket to the right) instead of being centred on its own
+function onGrid(el, c) {
+  const spec = specOf(c); let pad = 0;
+  if (spec && E && /\bprop\b/.test(spec)) { try { pad = E.glyphPath(spec, cParams()).shift || 0; } catch (e) {} }
+  el.style.width = (w100("H") / 100) + "em"; el.style.paddingLeft = (pad / 656) + "em"; el.style.boxSizing = "border-box"; el.style.textAlign = "left";
+}
 function loupeChar(c) {
   if (lcur === c) return; lcur = c;
   $("lCode").textContent = c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"); $("lChar").textContent = c;
@@ -628,8 +686,8 @@ function loupeChar(c) {
   // stays up at the top, in proportion to the letters, as they are on the grid. offsetWidth ignores the zoom
   const size = Math.min(0.62 * loupe.offsetWidth / CAP, 100 * 0.72 * loupe.offsetWidth / widest(ALL, 100)) + "px";
   const open = loupe.classList.contains("on") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!open) { loupe.querySelectorAll(".gl").forEach(e => { if (e !== lspan) e.remove(); }); lspan.textContent = c; lspan.style.fontSize = size; lspan.style.opacity = 1; return; }
-  const old = lspan, nu = document.createElement("span"); nu.className = "gl"; nu.textContent = c; nu.style.fontSize = size; nu.style.opacity = 0;
+  if (!open) { loupe.querySelectorAll(".gl").forEach(e => { if (e !== lspan) e.remove(); }); lspan.textContent = c; lspan.style.fontSize = size; onGrid(lspan, c); lspan.style.opacity = 1; return; }
+  const old = lspan, nu = document.createElement("span"); nu.className = "gl"; nu.textContent = c; nu.style.fontSize = size; onGrid(nu, c); nu.style.opacity = 0;
   loupe.insertBefore(nu, $("lCode")); void nu.offsetWidth; nu.style.opacity = 1; old.classList.add("out"); old.style.opacity = 0;
   setTimeout(() => { if (old !== lspan) old.remove(); }, 1000); lspan = nu; // each letter comes in quickly and leaves slowly, so passing over a few cells layers two or three at once
 }
@@ -648,7 +706,10 @@ $("grid").addEventListener("pointerleave", () => loupe.classList.remove("on"));
 addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true });
 
 addEventListener("resize", () => { geo(); specDirty = true; fill(); draw(); });
-new IntersectionObserver(es => { specOn = es[0].isIntersecting; if (specOn) specDirty = true; }, { rootMargin: "-4px 0px" }).observe($("spec")); // a sliver at the edge (the bar's fraction of a pixel) isn't on screen
+new IntersectionObserver(es => { specOn = es[0].isIntersecting; if (specOn) specDirty = true; }, { rootMargin: "-4px 0px" }).observe($("spec"));
+// which sections of the specimen are on screen: only those follow the sliders frame by frame
+const rowsOn = new Set(), rowIO = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? rowsOn.add(e.target) : rowsOn.delete(e.target); }, { rootMargin: "-4px 0px" });
+document.querySelectorAll("#spec > .row").forEach(r => rowIO.observe(r)); // a sliver at the edge (the bar's fraction of a pixel) isn't on screen
 new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-4px 0px" }).observe($("construct"));
 
 function start(d) {

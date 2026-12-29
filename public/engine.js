@@ -77,7 +77,7 @@
     '{': 'v1a v1c v0b h0:1-2 h3:1-2 h1:0-1 h2:0-1 prop',
     '}': 'v4a v4c v5b h0:3-4 h3:3-4 h1:4-5 h2:4-5 prop',
     '|': 'v0a v0b v0c prop',
-    '…': 'v0c rep2 prop',
+    '…': 'v0c=rr prop', // the full stop on a triple grid
     '·': 'v0b prop',
     '•': 'v0b v1b h1:0-1 h2:0-1 prop',
     '«': 'v0b=r sLU/=r sLL\\=r prop',
@@ -109,8 +109,9 @@
     const el = { stems: {}, stemDbl: {}, bands: [], diags: [], slants: [], prop: false, dup: false, rep: 0, space: false };
     for (let tok of spec.trim().split(/\s+/)) {
       if (!tok) continue;
-      // '=r', '=u', '=ru' after a piece: a second line beside it, on the grid moved right, up, or both (double lines)
-      let dbl = ''; const dm = tok.match(/^(.+)=(r|u|ru)$/); if (dm) { tok = dm[1]; dbl = dm[2]; }
+      // '=r', '=u', '=ru' after a piece: a second line beside it, on the grid moved right, up, or both (double lines);
+      // '=rr' (or '=rru') adds a third, on the grid moved right twice (a triple grid, for the ellipsis)
+      let dbl = ''; const dm = tok.match(/^(.+)=(rr?u?|u)$/); if (dm) { tok = dm[1]; dbl = dm[2]; }
       if (tok === 'prop') { el.prop = true; continue; }
       if (tok === 'dup') { el.dup = true; continue; }
       if (tok === 'space') { el.space = true; continue; }
@@ -372,7 +373,10 @@
       // ...but never stops short of the right-hand middle column's outer edge, so at heavy weights it still reaches the
       // end of the third block (as far as the A's right stem)
       // ...unless the band starts at the far left edge: a line run right across the glyph ends at the far right edge
-      else xb = b.b === 5 ? colR(5) : cols[b.b] + F; // an arm ending at the right edge runs right to it, at every weight
+      // an arm ending at the right edge with nothing standing there stops at that column like any other free end, so it
+      // doesn't take on the stem width the glyph keeps for a right-hand stem (left and right arms then match at every
+      // weight); '+' on an older recipe still runs it right out to the edge
+      else xb = b.b === 5 && b.full ? colR(5) : cols[b.b] + F;
       // where a band runs into a slant, its end follows the slant's outer edge instead of poking past it
       const xAt = (ln, y) => ln[0][0] + (ln[1][0] - ln[0][0]) * (y - ln[0][1]) / (ln[1][1] - ln[0][1]);
       const sa = slantNodes.find(n => n.c === b.a && n.r === b.r), sb = slantNodes.find(n => n.c === b.b && n.r === b.r);
@@ -394,9 +398,10 @@
     const dx = V + F, dy = H + F;
     for (let i = 0; i < nOne; i++) {
       const d = dbls[i]; if (!d) continue;
-      const moves = d === 'r' ? [[1, 0]] : d === 'u' ? [[0, 1]] : [[1, 0], [0, 1], [1, 1]];
+      const nr = (d.match(/r/g) || []).length, nu = d.includes('u') ? 1 : 0, moves = [];
+      for (let my = 0; my <= nu; my++) for (let mx = 0; mx <= nr; mx++) if (mx || my) moves.push([mx, my]);
       for (const [mx, my] of moves) {
-        const sc = mx ? 100 : 0, sr = my ? 100 : 0;
+        const sc = 100 * mx, sr = 100 * my;
         polys.push(polys[i].map(q => [q[0] + mx * dx, q[1] - my * dy]));
         caps.push(caps[i].map(c => (c && c !== 'T') ? { c: c.c + sc, r: c.r + sr } : c));
         nodesOf.push(nodesOf[i].map(m => ({ ...m, c: m.c + sc, r: m.r + sr })));
