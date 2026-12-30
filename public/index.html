@@ -129,9 +129,24 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #bar.stuck #down svg{transform:rotate(180deg)}
 #down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #down svg path{vector-effect:non-scaling-stroke}
+#barIn{display:contents}
+/* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
+   opens a second line beside it, with the word and the three sliders end to end down the screen */
+html.side{--rail:44px;--railNow:44px}
+html.side.open{--railNow:104px}
+html.side body{padding-right:var(--rail)}
+html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
+html.side #bar{position:fixed;top:0;right:0;bottom:0;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;box-shadow:-1px 0 0 color-mix(in srgb,var(--ink) 25%,transparent);z-index:31}
+html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100svh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
+html.side #dots{flex:none;align-self:stretch;margin:0}
+html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
+html.side .wd{min-height:0;align-content:start;padding-top:13px;align-self:start}html.side .wd::after{top:35px}
+html.side #down svg{transform:rotate(-90deg)}html.side #bar.stuck #down svg{transform:rotate(90deg)} /* still points down, then up */
+html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw - var(--railNow)),85vh)}
 </style>
 <div id="drop" aria-hidden="true"></div>
-<div id="bar">
+<div id="bar"><div id="barIn">
   <div id="sliders">
     <label class="sl"><span>Weight</span><output id="oW"></output><input type="range" id="wght" min="100" max="1000" step="1"></label>
     <label class="sl"><span>Width</span><output id="oD"></output><input type="range" id="wdth" min="100" max="200" step="1"></label>
@@ -139,13 +154,13 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
     <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
   </div>
   <div id="dots" role="group" aria-label="Background">
-    <button type="button" id="tools" aria-expanded="false" aria-controls="sliders">Adjust</button>
+    <button type="button" id="tools" aria-expanded="false" aria-controls="sliders">Settings</button>
     <span id="ver" title="Which version of the page you're getting"></span>
     <button type="button" id="rGrad" title="Random gradient" aria-label="Random gradient"><i id="iGrad"></i></button>
     <button type="button" id="rBlock" title="Random block colour" aria-label="Random block colour"><i id="iBlock"></i></button>
     <button type="button" id="down" title="See the whole alphabet" aria-label="See the whole alphabet"><svg viewBox="0 0 14 14"><path d="M7 1.5v10M2.5 7.5 7 12l4.5-4.5"/></svg></button>
   </div>
-</div>
+</div></div>
 
 <style>
 #spec{padding:48px 10px 40px;scroll-margin-top:var(--barH,110px)}
@@ -211,7 +226,7 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
 #grid div{display:grid;place-items:center;height:var(--cellH,112px);position:relative;font-size:var(--gfs,52px)!important;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font:400 52px/1 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
 #grid div span{position:absolute;left:6px;bottom:5px}
 #grid div span.ch{left:auto;right:6px}
-/* in use: three posters and a T-shirt, set live in the font at the settings above */
+/* in use: three posters and a T-shirt, set live in the font at the current settings */
 .uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .poster{position:relative;aspect-ratio:1/1.414;overflow:hidden;background:var(--ink);color:var(--bg0);display:flex;flex-direction:column;justify-content:space-between;padding:4%}
 .poster p{display:flex;justify-content:space-between;margin:0;font:var(--small)}
@@ -230,17 +245,17 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
 <section id="spec" aria-label="Type specimen">
   <div id="meas" aria-hidden="true"></div>
   <div id="measHero" aria-hidden="true"></div>
-  <p class="meta">Mach Rounded Variable. Three axes: weight 100 to 1000, width 100 to 200, horizontal weight 4 to 15. Everything below follows the sliders above.</p>
+  <p class="meta">Mach Rounded Variable. Three axes: weight 100 to 1000, width 100 to 200, horizontal weight 4 to 15. Everything below follows the sliders.</p>
   <div class="row"><div class="lab">Uppercase<small>A to Z</small></div><div class="lines gt" id="upper"></div></div>
   <div class="row"><div class="lab">Figures<small>0 to 9</small></div><div class="lines gt" id="figs"></div></div>
   <div class="row"><div class="lab">Punctuation<small>and symbols</small></div><div class="lines gt" id="punct"></div></div>
   <div class="row" id="kerning"><div class="lab">Kerning<small>shape to shape</small><button type="button" id="kOn" aria-pressed="true">Kerning on</button></div>
-    <p class="kcopy">Mach is a grid face: every letter is built from the same few strokes, so letters can only meet each other in a handful of ways. Its kerning is set shape to shape rather than pair by pair. Once one pairing sits right, every pair whose facing sides share those shapes gets the same space, so 412 kerned pairs come from a few dozen decisions. Spacing is set at six points (light and heavy, each at regular, wide and extended width) and blends between them as you move the sliders. Heavy is set at weight 800; above that the diagonals stretch, and every kerned pair is drawn in by just enough to hold its spacing. The pairs below show their kerning live, in font units, at the settings above.</p>
+    <p class="kcopy">Mach is a grid face: every letter is built from the same few strokes, so letters can only meet each other in a handful of ways. Its kerning is set shape to shape rather than pair by pair. Once one pairing sits right, every pair whose facing sides share those shapes gets the same space, so 412 kerned pairs come from a few dozen decisions. Spacing is set at six points (light and heavy, each at regular, wide and extended width) and blends between them as you move the sliders. Heavy is set at weight 800; above that the diagonals stretch, and every kerned pair is drawn in by just enough to hold its spacing. The pairs below show their kerning live, in font units, at the current settings.</p>
     <div class="big gt kp" id="pairs"></div>
     <div class="kcomp gt"><div><b>Off</b><span id="kOffW"></span></div><div><b>On</b><span id="kOnW"></span></div></div>
   </div>
   <div class="row" id="construct"><div class="lab">Grid<small>how every letter is built</small></div>
-    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The red shapes are every piece the grid allows at the settings above, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it. Pick a character below to see it on its grid.</p>
+    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The red shapes are every piece the grid allows at the current settings, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it. Pick a character below to see it on its grid.</p>
     <div class="cg" id="cgOne"></div>
     <div id="cgPick" role="group" aria-label="Pick a character to see on its grid"></div>
   </div>
@@ -303,6 +318,7 @@ const svg = $("stage"), segs = $("segs");
 const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
 if (PHONE) document.documentElement.classList.add("phone");
 $("ver").textContent = PHONE ? "Phone" : "Desktop"; $("verF").textContent = PHONE ? " · phone version" : " · desktop version";
+const barSize = () => document.documentElement.classList.contains("side") ? 0 : $("bar").offsetHeight; // down the side it takes no height
 let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
 
 // Everything eases: the sliders, the colours and the layout move towards where they are going with a soft spring,
@@ -338,7 +354,7 @@ const ASC = 560 / 656, M = 10, GAP = 14; // the font's ascender, the edge margin
 function natural(e) { const was = e.style.fontSize, hid = e.hidden; e.hidden = false; e.style.fontSize = "100px"; const w = e.getBoundingClientRect().width || 1; e.style.fontSize = was; e.hidden = hid; return w; }
 function sizeTargets() { // what size Mach and the word need to be to fill the width, at the settings shown now
   vw = $("hero").clientWidth; vh = $("hero").clientHeight;
-  barH = $("bar").offsetHeight;
+  barH = barSize();
   W100.clear(); // read everything the hero needs now, in one go, before anything on the page changes again this frame
   for (const t of ["Mach", "H", S.word || " ", scrollWord ?? S.word ?? " ", ...list.map(s => s.el.textContent)]) w100(t);
   T.fN = 100 * (vw - 20) / w100("Mach"); T.fW = 100 * (vw - 20) / Math.max(w100(S.word || " "), w100("H"));
@@ -364,8 +380,8 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (isTall()) layoutTall();
 }
 // ---------- an upright phone ----------
-const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches && TURNED; // a phone shows Mach and the word stacked; ?turn=1 still shows the turned version
-const PT = { html: "", runs: [], screen: 0, cap: 0, top: 0 }, TURNED = /[?&]turn=1/.test(location.search);
+const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches && TURNED; // an upright phone runs Mach and the word on their sides, with the bar down the right; ?turn=0 stacks them under each other
+const PT = { html: "", runs: [], screen: 0, cap: 0, top: 0 }, TURNED = !/[?&]turn=0/.test(location.search);
 function layoutTall() {
   // Mach standing still across the full width at the top, and the word running right along the rest of the screen below it.
   // ?turn=1 shows the earlier version instead: two columns on their sides, Mach running up the left, the word down the right
@@ -385,7 +401,7 @@ function layoutTall() {
 }
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // at: how far round, as a share of its length, so it holds its place as it changes size
-  for (const r of PT.runs) { if (!r.still) r.at = (r.at + v * dt / r.len) % 1; r.el.style.transform = r.put(r.at * r.len); } }
+  for (const r of PT.runs) { if (!r.still) r.at = ((r.at - v * dt / r.len) % 1 + 1) % 1; /* each word comes in first letter first */ r.el.style.transform = r.put(r.at * r.len); } }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
@@ -403,9 +419,9 @@ let specDirty = true, specOn = false, specT = 0;
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
   for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
 function geo() { // a jump, with no easing: used at the start and when the window changes size
-  document.documentElement.classList.toggle("tall", isTall()); document.documentElement.classList.toggle("turned", TURNED); PT.screen = $("svh").offsetHeight; if (isTall()) $("hero").style.height = ""; // back to a full screen after being on its side
+  document.documentElement.classList.toggle("tall", isTall()); document.documentElement.classList.toggle("side", isTall()); document.documentElement.classList.toggle("turned", TURNED); PT.screen = $("svh").offsetHeight; if (isTall()) $("hero").style.height = ""; // back to a full screen after being on its side
   gradPos();
-  document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px");
+  document.documentElement.style.setProperty("--barH", barSize() + "px");
   applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
 }
 // one step of the easing, run every frame; returns whether anything is still moving
@@ -742,12 +758,18 @@ function layoutSpec() {
 }
 let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
-$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Adjust"; if (open) placeTick();
-  document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px"); if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings"; if (open) requestAnimationFrame(placeTick);
+  document.documentElement.style.setProperty("--barH", barSize() + "px"); if (document.documentElement.classList.contains("side")) { geo(); window.__lbFit?.(); } else if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 $("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: 0, behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
+// turned on its side, a slider follows the finger down the screen: touch anywhere along it, not only on the dot
+for (const l of document.querySelectorAll(".sl")) { const i = l.querySelector("input"); let id = null;
+  const set = e => { const b = i.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientY - b.top - 9) / (b.height - 18))), v = String(Math.round(+i.min + t * (i.max - i.min))); if (v !== i.value) { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); } };
+  l.addEventListener("pointerdown", e => { if (!document.documentElement.classList.contains("side")) return; e.preventDefault(); id = e.pointerId; l.setPointerCapture(id); set(e); });
+  l.addEventListener("pointermove", e => { if (e.pointerId === id) set(e); });
+  for (const t of ["pointerup", "pointercancel"]) l.addEventListener(t, e => { if (e.pointerId !== id) return; id = null; i.dispatchEvent(new Event("change", { bubbles: true })); }); }
 function stuck() {
-  const on = $("bar").getBoundingClientRect().top <= 0.5 && scrollY > 4, b = $("down");
+  const on = document.documentElement.classList.contains("side") ? scrollY > innerHeight / 2 : $("bar").getBoundingClientRect().top <= 0.5 && scrollY > 4, b = $("down");
   $("bar").classList.toggle("stuck", on);
   b.title = b.ariaLabel = on ? "Back to the top" : "See the whole alphabet";
 }
