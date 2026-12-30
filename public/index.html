@@ -194,7 +194,9 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 #lb[hidden]{display:none}
 #lb::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--g) 0 0/100% 100% no-repeat;opacity:.96} /* the page colour, which can be a gradient */
 #lb.on{opacity:1}
-html.lbOpen{overflow:hidden}
+html.lbOpen body{overflow:hidden} /* on body, not html: on html it would make body the scroller and unstick the bar */
+html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres in the space below it */
+#lb{box-sizing:border-box;padding-top:var(--barH,0px)}
 #lbBox{position:relative;width:min(100vw,85vh);aspect-ratio:1;background:var(--ink);color:var(--bg0);display:grid;place-items:center;overflow:hidden;font-family:Mach,sans-serif;font-variation-settings:var(--fv);line-height:1;white-space:pre;transform:scale(.12);transition:transform .4s cubic-bezier(.65,0,.35,1)}
 #lb.on #lbBox{transform:scale(1)}
 #lbBox .gl{grid-area:1/1}
@@ -389,6 +391,7 @@ function applyType(all) { // the settings shown now, on whatever is on screen (e
   // on a phone the specimen under the sliders follows every fifth of a second while they move, the type at the top every frame
   const rowsNow = !PHONE || all || performance.now() - rowT > 200;
   if (specOn && rowsNow) { rowT = performance.now(); for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
+  if (!$("lb").hidden) $("lb").style.setProperty("--fv", fv); // the lightbox follows the sliders live while it is open
   if (rowsNow && [...rowsOn].some(r => r.id !== "construct")) specDirty = true;
 }
 let heroFv = "", rowT = 0;
@@ -412,7 +415,7 @@ function ease(dt) {
   if (heroFv !== D._applied && (heroOn || !typeMoving)) { applyType(true); placeHero(); } // the top catches up
   // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
   if (!typeMoving && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root);
-    for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; }
+    for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; window.__lbFit?.(); }
   sizeMoving = spring(D, V, "fN", T.fN, dt, 0.01) | spring(D, V, "fW", T.fW, dt, 0.01);
   if (typeMoving || sizeMoving) busyT = performance.now();
   if (sizeMoving || typeMoving) { if (!heroOn) heroLate = true; else if (!skip) placeHero(); else heroLate = true; }
@@ -563,7 +566,7 @@ function tick(t) {
 }
 
 // the specimen below the scroller
-const isNarrow = () => false; // five letters to a line on a phone too: smaller and calmer than three (the three-letter sets are kept below)
+const isNarrow = () => document.documentElement.clientWidth < 700; // a phone gets three letters to a line
 const upperLines = () => isNarrow() ? ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"] : ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
 const figLines = () => isNarrow() ? ["012", "345", "678", "9"] : ["01234", "56789"];
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
@@ -861,7 +864,8 @@ function lbOpen(i, cell) {
   lbBox.style.transformOrigin = `${r.left + r.width / 2 - (b.left + b.width / 2 - w / 2)}px ${r.top + r.height / 2 - (b.top + b.height / 2 - w / 2)}px`;
   void lb.offsetWidth; lb.classList.add("on"); $("lbX").focus({ preventScroll: true });
 }
-function lbClose() { lb.classList.remove("on"); document.documentElement.classList.remove("lbOpen");
+window.__lbFit = () => { if (!lb.hidden) lbBox.querySelectorAll(".gl").forEach(e => { e.style.fontSize = lbSize(); onGrid(e, e.textContent); }); }; // refit once the sliders stop
+function lbClose() { lb.classList.remove("on"); document.documentElement.classList.remove("lbOpen"); lb.style.removeProperty("--fv");
   lbBox.style.transition = ""; lbBox.style.transform = "";
   setTimeout(() => { if (!lb.classList.contains("on")) lb.hidden = true; }, 400); }
 function lbStep(d) {
