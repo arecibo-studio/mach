@@ -55,6 +55,12 @@ html.phone #stage{display:none}
 .tall #tall{display:block}.tall #stage,.tall #name,.tall.turned #wordRow{visibility:hidden}
 /* on a phone the three sliders sit one above the other */
 html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
+/* on a phone the sliders and the word box fold away behind one small button, so the bar that stays at the top is a single slim line */
+html:not(.phone) #dots #tools{display:none}
+html.phone #tools{display:block;width:auto!important;height:28px!important;margin-right:auto;padding:0 12px!important;border:1.5px solid var(--ink)!important;border-radius:14px!important;font:var(--small);color:var(--ink)}
+html.phone:not(.open) #sliders{display:none}
+html.phone #dots{flex:1 0 100%;margin-left:0;align-items:center}
+html.phone #bar{padding:8px 10px}
 html.phone .sl{max-width:none;min-width:0}
 /* the word to type goes above the sliders, and the sliders are big enough for a finger */
 html.phone .wd{order:-1;min-height:34px} /* room for its underline above the first slider */
@@ -125,6 +131,7 @@ html.phone #msg{font-size:16px;transform:scale(.5078);transform-origin:0 50%;wid
     <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
   </div>
   <div id="dots" role="group" aria-label="Background">
+    <button type="button" id="tools" aria-expanded="false" aria-controls="sliders">Adjust</button>
     <span id="ver" title="Which version of the page you're getting"></span>
     <button type="button" id="rGrad" title="Random gradient" aria-label="Random gradient"><i id="iGrad"></i></button>
     <button type="button" id="rBlock" title="Random block colour" aria-label="Random block colour"><i id="iBlock"></i></button>
@@ -332,7 +339,7 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (isTall()) layoutTall();
 }
 // ---------- an upright phone ----------
-const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches;
+const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches && TURNED; // a phone shows Mach and the word stacked; ?turn=1 still shows the turned version
 const PT = { html: "", runs: [], screen: 0, cap: 0, top: 0 }, TURNED = /[?&]turn=1/.test(location.search);
 function layoutTall() {
   // Mach standing still across the full width at the top, and the word running right along the rest of the screen below it.
@@ -536,7 +543,7 @@ function tick(t) {
 }
 
 // the specimen below the scroller
-const isNarrow = () => document.documentElement.clientWidth < 700; // a phone gets three letters to a line, so they stay big
+const isNarrow = () => false; // five letters to a line on a phone too: smaller and calmer than three (the three-letter sets are kept below)
 const upperLines = () => isNarrow() ? ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"] : ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
 const figLines = () => isNarrow() ? ["012", "345", "678", "9"] : ["01234", "56789"];
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
@@ -702,13 +709,15 @@ function layoutSpec() {
   specLines(); fitSame($("upper")); fitSame($("figs"));
   fitSame($("punct")); // punctuation too: one size, its longest line at the full width
   layoutKerning(narrow ? 2 : n, gut); layoutConstruct(n);
-  const fs = columns($("grid"), ALL, narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
+  const fs = columns($("grid"), ALL, PHONE ? 4 : narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
   $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
   if (rowsOn.has($("use"))) layoutUse();
   if (!gradDone) { gradDone = true; gradPos(); }
 }
 let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
+$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Adjust";
+  document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px"); if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 $("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: 0, behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
 function stuck() {
