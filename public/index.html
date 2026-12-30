@@ -721,7 +721,7 @@ function layoutSpec() {
 }
 let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
-$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Adjust";
+$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Adjust"; if (open) placeTick();
   document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px"); if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 $("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: 0, behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
@@ -763,8 +763,9 @@ addEventListener("keydown", e => {
 // where the ticker sits: just after the end of the word in the box
 const ctx = document.createElement("canvas").getContext("2d");
 function placeTick() { const m = $("msg"), cs = getComputedStyle(m); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const k = PHONE ? 0.5078 : 1; // a phone draws the box at half size
-  $("tick").style.left = Math.min(m.clientWidth * k - 2, ctx.measureText(m.value || m.placeholder).width * k + 3) + "px"; }
+  if (!m.clientWidth) return; // folded away behind Adjust: placed when it opens
+  $("tick").style.left = Math.min(m.clientWidth - 2, ctx.measureText(m.value || m.placeholder).width + 3) + "px";
+  $("tick").style.top = (m.offsetTop + m.offsetHeight / 2 - 4.5) + "px"; } // level with the text, which sits in the middle of the box
 $("msg").addEventListener("input", placeTick); $("msg").addEventListener("blur", () => setTimeout(placeTick, 0));
 
 // the tab icon: a little ticker tape, MACH in light grey running through a dark square. Browsers that show a changing
