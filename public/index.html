@@ -11,16 +11,16 @@ if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacInt
   document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1", document.documentElement.style.setProperty("--scr", Math.max(screen.width, screen.height) + "px");
 </script>
 <title>Mach, a variable typeface by Arecibo.Studio</title>
-<meta name="description" content="Mach is a variable typeface drawn on a grid. Type a word and stretch it with three sliders: weight, width and horizontal weight.">
+<meta name="description" content="Mach is a variable typeface drawn on a grid. Type a word and stretch it with four sliders: weight, width, horizontal weight and diagonal weight.">
 <link rel="canonical" href="https://mach.arecibo.studio/">
 <meta property="og:title" content="Mach, a variable typeface by Arecibo.Studio">
-<meta property="og:description" content="Type a word and stretch it with three sliders.">
+<meta property="og:description" content="Type a word and stretch it with four sliders.">
 <meta property="og:url" content="https://mach.arecibo.studio/">
 <meta property="og:image" content="https://mach.arecibo.studio/link-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" id="favicon" href="data:,">
 <style>
-@font-face{font-family:Mach;src:url(Mach.woff?v=21p) format("woff");font-display:block}
+@font-face{font-family:Mach;src:url(Mach.woff2?v=22) format("woff2");font-display:block}
 :root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9;--bg0:#2a2a2a}
 html{overflow-anchor:none;background-color:var(--bg0)} /* a plain colour as well: Safari takes it for the areas round the page (behind the clock, past the ends) */
 *{box-sizing:border-box;min-width:0}
@@ -131,7 +131,7 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #down svg path{vector-effect:non-scaling-stroke}
 #barIn{display:contents}#mk{display:none}
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
-   opens a second line beside it, with the word and the three sliders end to end down the screen */
+   opens a second line beside it, with the word and the four sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
 html.side.open{--railNow:104px}
 /* full height: the strip's background and the top of the page reach the tallest the screen gets (behind Safari's address bar),
@@ -147,7 +147,7 @@ html.side body{position:relative}
 html.side body::after{content:"";position:absolute;top:0;bottom:0;right:0;width:var(--railNow);box-sizing:border-box;background:var(--bg0);border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);z-index:30;pointer-events:none}
 html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
-html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+html.side #sliders{order:1;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
 html.side .wd{min-height:0;align-content:start;padding-top:13px;align-self:start}html.side .wd::after{top:35px}
 /* Mach at the top of the strip, in the same small text as the rest, and Settings at the bottom */
@@ -162,6 +162,7 @@ html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw
     <label class="sl"><span>Weight</span><output id="oW"></output><input type="range" id="wght" min="100" max="1000" step="1"></label>
     <label class="sl"><span>Width</span><output id="oD"></output><input type="range" id="wdth" min="100" max="200" step="1"></label>
     <label class="sl"><span>Horizontal<span class="long"> weight</span></span><output id="oH"></output><input type="range" id="yopq" min="4" max="15" step="1"></label>
+    <label class="sl"><span>Diagonal<span class="long"> weight</span></span><output id="oG"></output><input type="range" id="diag" min="0" max="100" step="1"></label>
     <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
   </div>
   <div id="dots" role="group" aria-label="Background">
@@ -255,12 +256,12 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
 <section id="spec" aria-label="Type specimen">
   <div id="meas" aria-hidden="true"></div>
   <div id="measHero" aria-hidden="true"></div>
-  <p class="meta">Mach Rounded Variable. Three axes: weight 100 to 1000, width 100 to 200, horizontal weight 4 to 15. Everything below follows the sliders.</p>
+  <p class="meta">Mach Rounded Variable. Four axes: weight 100 to 1000, width 100 to 200, horizontal weight 4 to 15, diagonal weight 0 to 100. Everything below follows the sliders.</p>
   <div class="row"><div class="lab">Uppercase<small>A to Z</small></div><div class="lines gt" id="upper"></div></div>
   <div class="row"><div class="lab">Figures<small>0 to 9</small></div><div class="lines gt" id="figs"></div></div>
   <div class="row"><div class="lab">Punctuation<small>and symbols</small></div><div class="lines gt" id="punct"></div></div>
   <div class="row" id="kerning"><div class="lab">Kerning<small>shape to shape</small><button type="button" id="kOn" aria-pressed="true">Kerning on</button></div>
-    <p class="kcopy">Mach is a grid face: every letter is built from the same few strokes, so letters can only meet each other in a handful of ways. Its kerning is set shape to shape rather than pair by pair. Once one pairing sits right, every pair whose facing sides share those shapes gets the same space, so 412 kerned pairs come from a few dozen decisions. Spacing is set at six points (light and heavy, each at regular, wide and extended width) and blends between them as you move the sliders. Heavy is set at weight 800; above that the diagonals stretch, and every kerned pair is drawn in by just enough to hold its spacing. The pairs below show their kerning live, in font units, at the current settings.</p>
+    <p class="kcopy">Mach is a grid face: every letter is built from the same few strokes, so letters can only meet each other in a handful of ways. Its kerning is set shape to shape rather than pair by pair. Once one pairing sits right, every pair whose facing sides share those shapes gets the same space, so 490 kerned pairs come from a few dozen decisions. Spacing is set at six points (light and heavy, each at regular, wide and extended width) and blends between them as you move the sliders. Heavy is set at weight 800; above that the diagonals stretch, and every kerned pair is drawn in by just enough to hold its spacing. The pairs below show their kerning live, in font units, at the current settings.</p>
     <div class="big gt kp" id="pairs"></div>
     <div class="kcomp gt"><div><b>Off</b><span id="kOffW"></span></div><div><b>On</b><span id="kOnW"></span></div></div>
   </div>
@@ -284,10 +285,10 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
     <p class="kcopy">Mach is drawn by Graham Anderson, an independent creative director in Edinburgh. See more at <a href="https://arecibo.studio">arecibo.studio</a></p></div>
   <div class="row"><div class="lab">Get Mach<small>licences</small></div>
     <p class="kcopy">Mach isn’t on sale yet. To use it in a project, or to hear when it’s out, email <a href="mailto:hello@arecibo.studio?subject=Mach">hello@arecibo.studio</a></p></div>
-  <footer><span>Mach Rounded Variable · font 21</span><button type="button" class="up" id="up">Back to the top</button></footer>
+  <footer><span>Mach Rounded Variable · font 22</span><button type="button" class="up" id="up">Back to the top</button></footer>
 </section>
 
-<script src="engine.js?v=21"></script>
+<script src="engine.js?v=22"></script>
 <script>
 {
 // a few words about the future; the arrow keys step through them
@@ -308,7 +309,7 @@ const CAP = 459 / 656, NS = "http://www.w3.org/2000/svg", $ = id => document.get
 // speed is locked to the width: 2 at the narrowest, 6 at the widest
 const speedFor = wdth => 2 + 4 * (wdth - 100) / 100;
 const oneWord = v => (v || "").trim().split(/\s+/)[0] || "";
-let S = { word: WORDS[0], wi: 0, wght: 400, wdth: 100, yopq: 15, bg: START, paused: false };
+let S = { word: WORDS[0], wi: 0, wght: 400, wdth: 100, yopq: 15, diag: 0, bg: START, paused: false };
 try { const o = JSON.parse(localStorage.getItem("mach-scroller-3") || "{}"); for (const k in S) if (k in o) S[k] = o[k]; } catch (e) {}
 const keep = () => { try { localStorage.setItem("mach-scroller-3", JSON.stringify(S)); } catch (e) {} };
 const hot = window.claude?.hot;
@@ -327,7 +328,7 @@ let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dr
 // Everything eases: the sliders, the colours and the layout move towards where they are going with a soft spring,
 // so each change starts slowly, speeds up and settles, rather than jumping. S holds where things are going, D what is shown.
 const W0 = 8.5; // spring speed: about two thirds of a second to settle
-const D = { wght: S.wght, wdth: S.wdth, yopq: S.yopq, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] }, V = { wght: 0, wdth: 0, yopq: 0, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] };
+const D = { wght: S.wght, wdth: S.wdth, yopq: S.yopq, diag: S.diag, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] }, V = { wght: 0, wdth: 0, yopq: 0, diag: 0, fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] };
 const T = { fN: 0, fW: 0, c: [0, 0, 0, 0, 0, 0, 0] };
 function spring(obj, vel, key, target, dt, eps) {
   const x = obj[key], v = vel[key], a = W0 * W0 * (target - x) - 2 * W0 * v, nv = v + a * dt, nx = x + nv * dt;
@@ -349,7 +350,7 @@ function paintColours() {
   r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1); // --bg0 also colours the areas round the page
   r.setProperty("--tc", t1); // the type: one flat colour, no gradient
 }
-const fvOf = () => `"wght" ${D.wght.toFixed(1)}, "wdth" ${D.wdth.toFixed(2)}, "YOPQ" ${D.yopq.toFixed(2)}`;
+const fvOf = () => `"wght" ${D.wght.toFixed(1)}, "wdth" ${D.wdth.toFixed(2)}, "YOPQ" ${D.yopq.toFixed(2)}, "DIAG" ${D.diag.toFixed(1)}`;
 // Mach at the top and the word at the bottom always run the full width; the scroller takes the height left between them
 const ASC = 560 / 656, M = 10, GAP = 14; // the font's ascender, the edge margin, the space around the scroller
 // measured to fractions of a pixel: whole-pixel steps here made Mach twitch as it eased
@@ -426,7 +427,7 @@ function geo() { // a jump, with no easing: used at the start and when the windo
 let heroLate = false, busyT = -1e9;
 function ease(dt) {
   let typeMoving = false, sizeMoving = false, colMoving = false;
-  for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
+  for (const k of ["wght", "wdth", "yopq", "diag"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
   if (typeMoving || D._applied !== fvOf()) { applyType(false); D._applied = fvOf(); }
   // quiet: the type has settled, no finger is on a slider and the page isn't being scrolled
   const quiet = !typeMoving && !hand.down && performance.now() - hand.at > 250;
@@ -589,7 +590,7 @@ const pinY = () => { const b = pin.el.getBoundingClientRect(); return b.top + pi
 const slide = v => { pin.top = v; $("spec").style.top = v ? v.toFixed(3) + "px" : ""; };
 function pinStart() {
   const word = pin.w !== S.word; pin.w = S.word;
-  if (!specOn || !(word || D._root !== D._applied || ["wght", "wdth", "yopq"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
+  if (!specOn || !(word || D._root !== D._applied || ["wght", "wdth", "yopq", "diag"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
   if (pin.el?.isConnected && performance.now() - hand.at > 120) return; // holding. While you scroll it picks afresh every frame, so it follows you
   pinPick();
 }
@@ -623,7 +624,7 @@ const figLines = () => isNarrow() ? ["012", "345", "678", "9"] : ["01234", "5678
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
 const punctLines = () => isNarrow() ? ["!?", "¡¿", ".,:;…", "'\"‘’", "“”«»", "-–", "—_", "()[]", "{}/\\|", "@#", "$%", "&*", "+=", "<>", "^~", "°·•×", "£€"] : ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", FIGS = "0123456789", PUNCT = "!?¡¿.,:;…'\"‘’“”«»-–—_()[]{}/\\|@#$%&*+=<>^~°·•×£€";
-const ALL = [...(UPPER + FIGS + PUNCT)];
+const ACC = "ÀÁÂÃÄÅÇĆÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝŸ", ALL = [...(UPPER + ACC + FIGS + PUNCT)];
 const esc = c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c;
 let built = false;
 // the widest of these characters at a given size, at the current settings
@@ -644,7 +645,7 @@ const w100 = t => { let w = W100.get(t); if (w == null) { w = group(t, false, fa
 const prep = list => { for (const a of list) group(...a); }; // set everything about to be measured first, so it's all laid out once
 // the lines and characters that are ever the widest, at any setting (the rest never decide a size). Used while the
 // sliders move; when they settle everything is measured, and anything new that turns out widest is added
-const HOT = { upper: new Set(["ABC", "MNO", "PQRST", "UVWXY"]), figs: new Set(["345", "678", "56789"]), punct: new Set(["@#", "$%", "—_", "^~", "£€", "“”«»", "=<>^~", "«»-–—_"]), pairs: new Set(["AV"]) }, HOTCH = "0M—~";
+const HOT = { upper: new Set(["ABC", "MNO", "PQRST", "UVWXY"]), figs: new Set(["345", "678", "56789"]), punct: new Set(["@#", "$%", "—_", "^~", "£€", "“”«»", "=<>^~", "«»-–—_", "$%&*+"]), pairs: new Set(["AV"]) }, HOTCH = "0M—~";
 const hotLines = id => { const now = [...$(id).children].map(d => d.textContent); return now.filter(t => HOT[id].has(t)); };
 // the kerned pairs shown, one of each kind of meeting, deepest first
 const PAIRS = ["TA", "LY", "FO", "EC", "CI", "SF", "YI", "RT", "AT", "AV"];
@@ -691,8 +692,9 @@ function specimen() {
   }
 }
 // ---------- the grid section: the same engine the builder uses, so these drawings match the font ----------
-const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ dU\\< dL\\>", "%": "v0a v1a v4c v5c h0:0-1 h1:0-1 h2:4-5 h3:4-5 dL/ dU/+", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "<": "v2b h0:3-5 h3:3-5 dU/ dL\\ prop", ">": "v3b h0:0-2 h3:0-2 dU\\+ dL/+ prop", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}};
+const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ dU\\< dL\\>", "%": "sLU/ sRL/ dL/ dU/+", "1": "v3a v3b sRL\\ h1:1-2 h2:3-4 h3:0-2 dU/ dL/", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "<": "v2b h0:3-5 h3:3-5 dU/ dL\\ prop", ">": "v3b h0:0-2 h3:0-2 dU\\+ dL/+ prop", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\+ dU\\+ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "Ò": "@O @` dU\\+=a", "Ø": "@O dU/+ dL/+ h1:0-5=a", "ˆ": "v2a h0:1-2 sLU/ above prop", "˚": "v0a v1a h0:0-1 h1:0-1 above prop", "˜": "v2a h0:1-2 dU/ sLU/ above prop", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\", "+": "v2a v2b v2c h2:1-3 prop", "{": "v2a v2c v1b h1:1-2 h2:1-2 prop", "}": "v3a v3c v4b h1:3-4 h2:3-4 prop", "°": "v2a v3a h0:2-3 h1:2-3 prop"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}};
 const specOf = k => GD.edits[k] || (E && E.GLYPHS[k]);
+E?.setLookup(specOf); // accented letters are a letter plus its mark
 // the builder's settings for the values shown now: width spreads over the two flat stretches and the diagonal run,
 // weight runs through the same knots as the font (400 Regular, 550 side gaps close, 800 the A closes)
 function cParams() {
@@ -702,7 +704,7 @@ function cParams() {
   const G = 4, max = E.weightMax(Object.assign({}, E.DEFAULTS, { cols, H, F, V: 100 }));
   const k = [[100, 7], [200, 9], [350, 76], [370, 85], [400, 100], [550, (cols[2] - cols[1]) - G], [800, (cols[3] - cols[2]) - G], [1000, max]];
   let V = k[k.length - 1][1]; for (let i = 0; i < k.length - 1; i++) { const [a, x] = k[i], [b, y] = k[i + 1]; if (D.wght <= b) { V = Math.round(x + (y - x) * (D.wght - a) / (b - a)); break; } }
-  return { V, H, F, cols };
+  return { V, H, F: D.diag > 0 ? E.diagRun(Object.assign({}, E.DEFAULTS, { V, H, cols }), D.diag, 0.65) : F, cols }; // full diagonals are 65% of the verticals
 }
 const CANDS = (() => { const c = [];
   for (let col = 0; col < 6; col++) for (const sp of ["a", "b", "c"]) c.push({ t: "v", col, sp });
@@ -751,7 +753,7 @@ function renderConstruct() {
   // a character with double lines also shows the grid moved right (=r) and/or up (=u), as in the builder
   // (=r one copy right, =rr two for a triple grid, =u one up, and any mix)
   let nr = 0, nu = 0; for (const m of (spec || "").matchAll(/=(rr?u?|u)\b/g)) { nr = Math.max(nr, (m[1].match(/r/g) || []).length); if (m[1].includes("u")) nu = 1; }
-  const F = Math.min(p.F, p.V), dX = p.V + F, dY = p.H + F, moves = [];
+  const dX = p.V + Math.min(9, p.F, p.V), dY = p.H + E.lift(p), moves = [];
   for (let my = 0; my <= nu; my++) for (let mx = 0; mx <= nr; mx++) if (mx || my) moves.push([mx * dX, -my * dY]);
   const padR = nr * dX, padU = nu * dY;
   let svg = $("cgOne").firstElementChild;
@@ -862,7 +864,7 @@ $("up").addEventListener("click", () => scrollTo({ top: topY(), behavior: "smoot
 let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe($("hero"));
 
 // sliders
-const sliders = [["wght", "oW"], ["wdth", "oD"], ["yopq", "oH"]];
+const sliders = [["wght", "oW"], ["wdth", "oD"], ["yopq", "oH"], ["diag", "oG"]];
 for (const [id, o] of sliders) $(id).addEventListener("input", () => { S[id] = +$(id).value; $(o).textContent = S[id]; keep(); });
 function syncUI() { for (const [id, o] of sliders) { $(id).value = S[id]; $(o).textContent = S[id]; } }
 $("rBlock").addEventListener("click", () => { S.bg = randomBlock(); colourTargets(); keep(); });
@@ -1018,8 +1020,8 @@ new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-
 
 function start(d) {
   for (const k in S) if (d && k in d) S[k] = d[k];
-  S.word = oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15));
-  for (const k of ["wght", "wdth", "yopq"]) D[k] = S[k];
+  S.word = oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15)); S.diag = Math.min(100, Math.max(0, +S.diag || 0));
+  for (const k of ["wght", "wdth", "yopq", "diag"]) D[k] = S[k];
   syncUI(); $("msg").value = S.word; specimen(); setSvgLetters($("word"), S.word); colourTargets(); D.c = T.c.slice(); paintColours(); geo();
   const go = () => { $("loading").remove(); tapeIcon();
     // the whole page starts at the current settings, so the specimen's first measurements are right

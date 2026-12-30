@@ -71,7 +71,7 @@
     '=': 'h1:0-3 h2:0-3 prop',
     '$': 'v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ v2a v3c',
     '€': 'v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/ sLL\\',
-    '£': 'v1b v1c h0:3-4 dU/ h1:1-2 h2:0-3 h3:0-5',
+    '£': 'v1b h0:3-5 dU/ h1:1-2 h2:0-3 sLL/ h3:0-5',
     '[': 'v0a v0b v0c h0:0-1 h3:0-1 prop',
     ']': 'v5a v5b v5c h0:4-5 h3:4-5 prop',
     '{': 'v1a v1c v0b h0:1-2 h3:1-2 h1:0-1 h2:0-1 prop',
@@ -85,8 +85,20 @@
     '^': 'sLU/ h0:1-4 sRU\\ prop',
     '~': 'h1:0-2 dU/ h0:3-5 prop',
     '°': 'v0a v1a h0:0-1 h1:0-1 prop',
-    '×': 'dL/+ dL\\ prop'
+    '×': 'dL/+ dL\\ prop',
+    // accents: marks drawn on the grid pushed up (or down) one zone plus the gap, and letters built as letter + mark
+    '´': 'dU/ above prop', '`': 'dU\\+ above prop', 'ˆ': 'sLU/ h0:1-4 sRU\\ above prop', '˜': 'h1:0-2 dU/ h0:3-5 above prop',
+    '¨': 'h0:2-2 h0:3-3 above prop', '˚': 'h0:2-3 above prop', '¸': 'h3:1-2 dL/ below prop',
+    // accented letters: the letter plus a mark, each mark one editable glyph on the grid nudged up by a doubled line's
+    // step, so changing a mark changes every letter that uses it
+    'À': '@A @`', 'Á': '@A @´', 'Â': '@A @ˆ', 'Ã': '@A @˜', 'Ä': '@A @¨', 'Å': '@A @˚', 'Ç': '@C @¸', 'Ć': '@C @´',
+    'È': '@E @`', 'É': '@E @´', 'Ê': '@E @ˆ', 'Ë': '@E @¨', 'Ì': '@I @`', 'Í': '@I @´', 'Î': '@I @ˆ', 'Ï': '@I @¨',
+    'Ð': '@D h2:0-2', 'Ñ': '@N @˜', 'Ò': '@O @`', 'Ó': '@O @´', 'Ô': '@O @ˆ', 'Õ': '@O @˜', 'Ö': '@O @¨', 'Ø': '@O dU/+ dL/+',
+    'Ù': '@U @`', 'Ú': '@U @´', 'Û': '@U @ˆ', 'Ü': '@U @¨', 'Ý': '@Y @´', 'Ÿ': '@Y @¨'
   };
+  // what an accented letter is built from: the letter (for spacing and kerning) and the mark
+  const MARKS = ['´', '`', 'ˆ', '˜', '¨', '˚', '¸'];
+  const baseLetter = k => { const s = GLYPHS[k]; const m = typeof s === 'string' && s.match(/^@(\S+)/); return m && !MARKS.includes(m[1]) ? m[1] : null; };
   const NAMES = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine',
     '.': 'period', ',': 'comma', ':': 'colon', ';': 'semicolon', "'": 'quotesingle', '"': 'quotedbl', '‘': 'quoteleft', '’': 'quoteright',
     '“': 'quotedblleft', '”': 'quotedblright', '(': 'parenleft', ')': 'parenright', '<': 'less', '>': 'greater', '-': 'hyphen',
@@ -94,10 +106,17 @@
     ' ': 'space', '!': 'exclam', '?': 'question', '¡': 'exclamdown', '¿': 'questiondown', '&': 'ampersand', '@': 'at', '#': 'numbersign',
     '%': 'percent', '*': 'asterisk', '+': 'plus', '=': 'equal', '$': 'dollar', '€': 'euro', '£': 'sterling', '[': 'bracketleft',
     ']': 'bracketright', '{': 'braceleft', '}': 'braceright', '|': 'bar', '…': 'ellipsis', '·': 'periodcentered', '•': 'bullet',
-    '«': 'guillemotleft', '»': 'guillemotright', '^': 'asciicircum', '~': 'asciitilde', '°': 'degree', '×': 'multiply' };
+    '«': 'guillemotleft', '»': 'guillemotright', '^': 'asciicircum', '~': 'asciitilde', '°': 'degree', '×': 'multiply',
+    '´': 'acute', '`': 'grave', 'ˆ': 'circumflex', '˜': 'tilde', '¨': 'dieresis', '˚': 'ring', '¸': 'cedilla',
+    'À': 'Agrave', 'Á': 'Aacute', 'Â': 'Acircumflex', 'Ã': 'Atilde', 'Ä': 'Adieresis', 'Å': 'Aring', 'Ç': 'Ccedilla',
+    'È': 'Egrave', 'É': 'Eacute', 'Ê': 'Ecircumflex', 'Ë': 'Edieresis', 'Ì': 'Igrave', 'Í': 'Iacute', 'Î': 'Icircumflex', 'Ï': 'Idieresis',
+    'Ð': 'Eth', 'Ñ': 'Ntilde', 'Ò': 'Ograve', 'Ó': 'Oacute', 'Ô': 'Ocircumflex', 'Õ': 'Otilde', 'Ö': 'Odieresis', 'Ø': 'Oslash',
+    'Ù': 'Ugrave', 'Ú': 'Uacute', 'Û': 'Ucircumflex', 'Ü': 'Udieresis', 'Ý': 'Yacute', 'Ÿ': 'Ydieresis', 'Ć': 'Cacute' };
   const glyphName = k => NAMES[k] || k;
   // display order (object keys put digits first, so keep an explicit list)
-  const ORDER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').concat(['.', ',', ':', ';', "'", '"', '\u2018', '\u2019', '\u201C', '\u201D', '(', ')', '<', '>', '-', '\u2013', '\u2014', '_', '/', '\\', ' ', '!', '?', '¡', '¿', '&', '@', '#', '%', '*', '+', '=', '$', '€', '£', '[', ']', '{', '}', '|', '…', '·', '•', '«', '»', '^', '~', '°', '×']);
+  const ORDER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').concat(['.', ',', ':', ';', "'", '"', '\u2018', '\u2019', '\u201C', '\u201D', '(', ')', '<', '>', '-', '\u2013', '\u2014', '_', '/', '\\', ' ', '!', '?', '¡', '¿', '&', '@', '#', '%', '*', '+', '=', '$', '€', '£', '[', ']', '{', '}', '|', '…', '·', '•', '«', '»', '^', '~', '°', '×',
+    'À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ð', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö', 'Ø', 'Ù', 'Ú', 'Û', 'Ü', 'Ý', 'Ÿ', 'Ć',
+    '´', '`', 'ˆ', '˜', '¨', '˚', '¸']);
 
   const DEFAULTS = {
     cols: [0, 76, 221, 622, 767, 843],
@@ -111,13 +130,19 @@
       if (!tok) continue;
       // '=r', '=u', '=ru' after a piece: a second line beside it, on the grid moved right, up, or both (double lines);
       // '=rr' (or '=rru') adds a third, on the grid moved right twice (a triple grid, for the ellipsis)
-      let dbl = ''; const dm = tok.match(/^(.+)=(rr?u?|u)$/); if (dm) { tok = dm[1]; dbl = dm[2]; }
+      let dbl = ''; const dm = tok.match(/^(.+)=(rr?u?|u|a|b)$/); if (dm) { tok = dm[1]; dbl = dm[2]; }
+      // '=a' (or '=b'): the piece only on the grid nudged up (down) by a horizontal plus the gap, the same small step as
+      // a doubled line, so an accent can run as a second line along the letter's top (the acute in Ć doubles C's top stroke)
       if (tok === 'prop') { el.prop = true; continue; }
+      if (tok === 'above' || tok === 'below') { el[tok] = true; continue; } // a mark: the whole glyph sits on the grid pushed up (or down)
+      if (tok[0] === '@') { (el.includes = el.includes || []).push(tok.slice(1)); continue; } // built from another glyph
       if (tok === 'dup') { el.dup = true; continue; }
       if (tok === 'space') { el.space = true; continue; }
       let m;
       if ((m = tok.match(/^rep(\d)$/))) { el.rep = +m[1]; continue; }
-      if ((m = tok.match(/^v(\d)([abc])$/))) { (el.stems[+m[1]] = el.stems[+m[1]] || new Set()).add(m[2]); if (dbl) el.stemDbl[m[1] + m[2]] = dbl; }
+      if ((m = tok.match(/^v(\d)([abc])$/))) { const set = (el.stems[+m[1]] = el.stems[+m[1]] || new Set()), key = m[1] + m[2], had = set.has(m[2]) ? (el.stemDbl[key] || '') : null; set.add(m[2]);
+        // the same stem on both grids is the stem doubled up
+        if (had !== null && ((had === '' && dbl === 'a') || (had === 'a' && dbl === ''))) el.stemDbl[key] = 'u'; else if (dbl) el.stemDbl[key] = dbl; }
       else if ((m = tok.match(/^h(\d):(\d(?:\.5)?)-(\d(?:\.5)?)(\+?)$/))) el.bands.push({ r: +m[1], a: +m[2], b: +m[3], full: m[4] === '+', dbl }); // '+': an arm free to run to the far right edge // .5 = the gap after a column
       else if ((m = tok.match(/^d([UL])([\/\\])(\+?)([<>]?)$/))) el.diags.push({ z: m[1], dir: m[2], shift: m[3] === '+' /* '+' puts the diagonal on the right-edge set (the second cross) */, part: m[4] === '<' ? 'lo' : m[4] === '>' ? 'hi' : 'full', dbl });
       else if ((m = tok.match(/^s([LR])([UL])([\/\\])$/))) el.slants.push({ side: m[1], z: m[2], dir: m[3], dbl });
@@ -132,6 +157,8 @@
     for (const b of el.bands) t.push(`h${b.r}:${b.a}-${b.b}${b.full ? '+' : ''}${db(b.dbl)}`);
     for (const d of el.diags) t.push('d' + d.z + d.dir + (d.shift ? '+' : '') + (d.part === 'lo' ? '<' : d.part === 'hi' ? '>' : '') + db(d.dbl));
     for (const s of el.slants) t.push('s' + s.side + s.z + s.dir + db(s.dbl));
+    if (el.above) t.push('above'); if (el.below) t.push('below');
+    for (const k of el.includes || []) t.push('@' + k);
     if (el.dup) t.push('dup');
     if (el.rep) t.push('rep' + el.rep);
     if (el.space) t.push('space');
@@ -156,6 +183,12 @@
   // that have stems on both sides of it (M, A and the like), so letters like E, C and S don't grow long arms; at heavy
   // weights letters therefore differ in width. Once the stems either side of the middle (the A's counter) would meet,
   // the middle zone widens too, so the A's counter stays a 4-unit slit and the diagonals start to flatten.
+  // how far a doubled line or an accent sits up, beyond the horizontal's own thickness: the plain gap, plus however much
+  // taller a heavier diagonal stands, so the pair stays just apart
+  function lift(p) { const F = Math.min(p.F, p.V); if (F <= 9) return F; const c = colEdges(p).cols, z = p.zoneU, s = (z[1] - z[0] - p.H) / (c[3] - c[2]); return 9 + (F - 9) * s; }
+  // Diagonal weight D, 0 to 100: from the plain diagonal (9 across) to max times the vertical weight, both measured straight
+  // across, as the verticals are. Never thinner than the plain one. The horizontals have no say in it
+  function diagRun(p, D, max) { const f0 = Math.min(9, p.V); return D ? Math.round(f0 + (Math.max(f0, max * p.V) - f0) * D / 100) : 9; } // whole units: outlines merge cleanly on them
   const VMAX = 800;
   function weightMax(p) { const c0 = p.cols; return VMAX + Math.max(0, (c0[3] - c0[2]) - (DEFAULTS.cols[3] - DEFAULTS.cols[2])); }
   // every glyph now opens the right-hand gap as well as the left, so each letter sits on the same symmetrical grid the
@@ -180,7 +213,7 @@
     const p = Object.assign({}, DEFAULTS, params || {});
     // a diagonal's footprint at a stem is never wider than the stem itself, so below weight 9 it narrows with the stem
     // instead of poking out past it (the diagonals get a touch thinner at those weights, all by the same amount)
-    const { V, H } = p, F = Math.min(p.F, V);
+    const { V, H } = p, F = Math.min(p.F, V), F0 = Math.min(9, F); // F0: the plain diagonal. Gaps and free ends use it, so they stay put when the diagonals get heavier
     const el0 = typeof spec === 'string' ? parseSpec(spec) : spec;
     const ce = colEdges(p, { right: p.right !== undefined ? p.right : needsRightGap(el0) }), cols = ce.cols, colL = c => ce.L[c], colR = c => ce.R[c];
     const zone = { U: p.zoneU, L: p.zoneL };
@@ -373,10 +406,7 @@
       // ...but never stops short of the right-hand middle column's outer edge, so at heavy weights it still reaches the
       // end of the third block (as far as the A's right stem)
       // ...unless the band starts at the far left edge: a line run right across the glyph ends at the far right edge
-      // an arm ending at the right edge with nothing standing there stops at that column like any other free end, so it
-      // doesn't take on the stem width the glyph keeps for a right-hand stem (left and right arms then match at every
-      // weight); '+' on an older recipe still runs it right out to the edge
-      else xb = b.b === 5 && b.full ? colR(5) : cols[b.b] + F;
+      else xb = b.b === 5 ? colR(5) : cols[b.b] + F0; // an arm ending at the right edge runs right to it, at every weight
       // where a band runs into a slant, its end follows the slant's outer edge instead of poking past it
       const xAt = (ln, y) => ln[0][0] + (ln[1][0] - ln[0][0]) * (y - ln[0][1]) / (ln[1][1] - ln[0][1]);
       const sa = slantNodes.find(n => n.c === b.a && n.r === b.r), sb = slantNodes.find(n => n.c === b.b && n.r === b.r);
@@ -387,7 +417,7 @@
     }
 
     // a space is as wide as the left-hand block of the grid (its first three columns) at this weight
-    const width = el.space ? cols[2] + V : Math.max(cols[5] + Math.max(F, Math.min(V, ce.T)), cols[3] + V);
+    const width = el.space ? cols[2] + V : Math.max(cols[5] + Math.max(F0, Math.min(V, ce.T)), cols[3] + V);
     const nBand = polys.length;
     makeDiagPolys();
     const nOne = polys.length;
@@ -395,9 +425,11 @@
     const baseKinds = polys.map((_, i) => kindOf(i));
     // double lines: a doubled piece gets a copy on the same grid moved right by one stroke plus the gap, and/or up by
     // one horizontal plus the gap, so the pair stays just apart at every weight. Copies meet only other copies.
-    const dx = V + F, dy = H + F;
+    const dx = V + F0, dy = H + lift(p);
     for (let i = 0; i < nOne; i++) {
       const d = dbls[i]; if (!d) continue;
+      if (d === 'a' || d === 'b') { const sy = d === 'a' ? -dy : dy, sr = d === 'a' ? 100 : 200; // moved, not copied; meets only other moved pieces
+        polys[i] = polys[i].map(q => [q[0], q[1] + sy]); caps[i] = caps[i].map(c => (c && c !== 'T') ? { c: c.c, r: c.r + sr } : c); nodesOf[i] = nodesOf[i].map(m => ({ ...m, r: m.r + sr })); continue; }
       const nr = (d.match(/r/g) || []).length, nu = d.includes('u') ? 1 : 0, moves = [];
       for (let my = 0; my <= nu; my++) for (let mx = 0; mx <= nr; mx++) if (mx || my) moves.push([mx, my]);
       for (const [mx, my] of moves) {
@@ -411,7 +443,7 @@
     const nBase = polys.length;
     // 'dup': a second copy of everything, one stroke width plus a 9-unit gap to the right (double quotes)
     if (el.dup) {
-      const off = V + F, n = polys.length;
+      const off = V + F0, n = polys.length;
       for (let i = 0; i < n; i++) {
         polys.push(polys[i].map(q => [q[0] + off, q[1]]));
         caps.push(caps[i].map(c => (c && c !== 'T') ? { c: c.c + 10, r: c.r } : c));
@@ -420,7 +452,7 @@
     }
     // 'repN': N more copies in a row, each one stroke width plus the c0-to-c1 gap further right (the ellipsis)
     if (el.rep) {
-      const step = V + (cols[1] - cols[0] - F), n = polys.length;
+      const step = V + (cols[1] - cols[0] - F0), n = polys.length;
       for (let k = 1; k <= el.rep; k++) for (let i = 0; i < n; i++) {
         polys.push(polys[i].map(q => [q[0] + step * k, q[1]]));
         caps.push(caps[i].map(c => (c && c !== 'T') ? { c: c.c + 10 * (k + 1), r: c.r } : c));
@@ -630,7 +662,32 @@
       } }
     return out;
   }
+  // ---------- accents ----------
+  // A mark (a glyph with 'above' or 'below') is drawn on a third grid: the whole grid pushed up, or down, by one zone
+  // plus the gap. Its lower zone then lies on the letter's upper zone and its upper zone sits clear above the cap,
+  // the same at every weight. An accented letter is the letter plus the mark ('@A @´'), so editing A or the acute
+  // changes every letter built from it.
+  let LOOKUP = k => GLYPHS[k];
+  function setLookup(fn) { LOOKUP = fn || (k => GLYPHS[k]); }
+  // nudged by the same small step as a doubled line: a horizontal plus the gap
+  const markShift = p => { const q = Object.assign({}, DEFAULTS, p || {}); return q.H + lift(q); };
   function glyphPath(spec, params, dx = 0, dy = 0) {
+    const toks = String(spec || '').trim().split(/\s+/).filter(Boolean);
+    const above = toks.includes('above'), below = toks.includes('below');
+    if (!above && !below && !toks.some(t => t[0] === '@')) return glyphPath0(spec, params, dx, dy);
+    const own = [], marks = [];
+    const expand = (ts, depth) => { for (const t of ts) {
+      if (t === 'above' || t === 'below') continue;
+      if (t[0] !== '@') { own.push(t); continue; }
+      const s = LOOKUP(t.slice(1)); if (!s || depth > 4) continue; const st = String(s).trim().split(/\s+/);
+      if (st.includes('above') || st.includes('below')) marks.push(st.filter(x => x !== 'prop').join(' ')); else expand(st.filter(x => x !== 'prop'), depth + 1); } };
+    expand(toks, 0);
+    const g = glyphPath0(own.join(' ') || 'space', params, 0, 0), sy = above ? -markShift(params) : below ? markShift(params) : 0;
+    let loops = sy ? g.loops.map(l => l.map(q => [q[0], q[1] + sy, q[2]])) : g.loops.slice();
+    for (const m of marks) { const mg = glyphPath(m, Object.assign({}, params || {}, { hook: null }), 0, 0); loops = loops.concat(mg.loops); }
+    return Object.assign({}, g, { loops, d: params && params.raw ? '' : toPath(loops, dx, dy), mark: above ? 'above' : below ? 'below' : '' });
+  }
+  function glyphPath0(spec, params, dx = 0, dy = 0) {
     const g = build(spec, params); if (params && params.hook) params.hook(g);
     // params.raw: hand back the strokes as they are, not merged (each one its own outline)
     if (params && params.raw) { const loops = g.polys.map(P => P.map(q => [q[0], q[1], 0])); let width = g.width, lo = 0;
@@ -678,6 +735,6 @@
   }
 
   function insideLoops(loops, x, y) { let w = 0; for (const P of loops) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (a[1] <= y) { if (b[1] > y && (b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1]) > 0) w++; } else { if (b[1] <= y && (b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1]) < 0) w--; } } return w !== 0; }
-  const api = { cornerPlan, cornerKeys, weightMax, needsRightGap, colEdges, ORDER, glyphName, NAMES, toPathRounded, insideLoops, GLYPHS, DEFAULTS, parseSpec, specToString, build, union, toPath, glyphPath };
+  const api = { diagRun, lift, setLookup, MARKS, baseLetter, cornerPlan, cornerKeys, weightMax, needsRightGap, colEdges, ORDER, glyphName, NAMES, toPathRounded, insideLoops, GLYPHS, DEFAULTS, parseSpec, specToString, build, union, toPath, glyphPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TypeEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
