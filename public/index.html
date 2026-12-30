@@ -48,11 +48,18 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 :root.tg .gt{background:var(--tg) var(--bx,0px) 0/var(--pw,100vw) 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
 
 #name{position:absolute;top:0;left:10px;width:max-content}
+/* on an upright phone: Mach and the word fill the screen, instead of being squeezed across it */
+#tall{display:none;position:absolute;inset:0;overflow:hidden;color:var(--tc,var(--ink));font:400 20px/.6997 Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);touch-action:pan-y}
+.tall #tall{display:block}.tall #stage,.tall #name,.tall #wordRow{visibility:hidden}
+#tall .run{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
+#tall .run div{white-space:pre}
+#tall .turn{transform-origin:0 0;display:flex}
 #loading{position:absolute;inset:0;display:grid;place-items:center}
 </style>
 <section id="hero">
 <div id="stage" aria-label="Scrolling word"><div id="segs"></div></div>
 <div class="mach gt" id="name">Mach</div>
+<div id="tall" aria-hidden="true"></div>
 <div id="loading">Loading the typeface…</div>
 </section>
 <div id="wordRow">
@@ -172,7 +179,7 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 .huge{position:absolute;inset:0;display:grid;place-items:center;font:400 20px/.6997 Mach,sans-serif;font-variation-settings:var(--fv)}
 .poster.tee{background:none;padding:0}.tee svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink)}
 .chest{position:absolute;left:31%;right:31%;top:35%}
-@media (max-width:699px){.uses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:699px){.uses{grid-template-columns:minmax(0,1fr)}}
 #spec .kcopy a{padding:0}
 #spec footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1.5px solid var(--ink);padding-top:16px;margin-top:8px}
 #spec a,#spec button.up{color:var(--ink);background:none;border:0;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
@@ -304,7 +311,36 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   fs = Math.max(20, vh - top - bottom) / CAP; base = vh - bottom; gap = 0; // the copies run straight on, with no space between them
   segs.style.fontSize = fs + "px";
   reanchor(k);
+  if (isTall()) layoutTall();
 }
+// ---------- an upright phone ----------
+const isTall = () => PHONE && innerWidth < 700 && innerHeight > innerWidth;
+const pairsOf = w => { const c = [...w], o = []; for (let i = 0; i < c.length; i += 2) o.push(c.slice(i, i + 2).join("")); return o; };
+const TV = new URLSearchParams(location.search).get("v") || "stack";
+const PT = { runs: [], html: "" };
+function layoutTall() {
+  const el = $("tall"), word = (S.word || "Mach").toUpperCase(), W = vw - 2 * M;
+  if (TV === "stack") {
+    // Mach, then the word, two letters to a line, every line run out to the full width
+    const L = [...pairsOf("MACH"), ...(word === "MACH" ? [] : pairsOf(word))], most = 1.6 * W * 100 / w100("HH");
+    const f = L.map(t => Math.min(most, W * 100 / w100(t))), H = f.reduce((a, b) => a + b * CAP + GAP, 0), n = Math.ceil(vh / H) + 1;
+    const html = L.join("|") + "x" + n;
+    if (html !== PT.html) { PT.html = html; el.innerHTML = `<div class="run">${Array.from({ length: n }, () => L.map(t => `<div>${esc(t[0])}${t.length > 1 ? esc([...t].slice(1).join("")) : ""}</div>`).join("")).join("")}</div>`;
+      PT.runs = [{ el: el.firstChild, len: H, at: PT.runs[0] ? PT.runs[0].at : 0, way: -1 }]; }
+    PT.runs[0].len = H; [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i % L.length] + "px"; d.style.marginBottom = GAP + "px"; });
+    PT.runs[0].put = y => `translate3d(${M}px,${(M - y).toFixed(2)}px,0)`;
+  } else {
+    // two columns on their sides: Mach running up, the word running down
+    const cap = (W - GAP) / 2, f = cap / CAP, T2 = ["MACH", word], len = T2.map(t => w100(t) * f / 100), n = len.map(l => Math.ceil(vh / l) + 1), html = T2.join("|") + "t" + n.join();
+    if (html !== PT.html) { PT.html = html; el.innerHTML = T2.map((t, i) => `<div class="run turn">${`<div>${esc(t)}</div>`.repeat(n[i])}</div>`).join(""); PT.runs = [0, 1].map(i => ({ el: el.children[i], at: PT.runs[i] ? PT.runs[i].at : 0 })); }
+    PT.runs.forEach((r, i) => { r.len = len[i]; r.el.style.fontSize = f + "px"; for (const d of r.el.children) { d.style.flex = "none"; d.style.width = len[i] + "px"; }
+      r.put = i ? y => `translate3d(${M + cap + GAP + cap}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`; });
+  }
+  drawTall(0);
+}
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // how far round each run is, as a share of its length, so it holds its place as it changes size
+  for (const r of PT.runs) { r.at = (r.at + v * dt / r.len) % 1; r.el.style.transform = r.put(r.at * r.len); } }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
@@ -319,6 +355,7 @@ let specDirty = true, specOn = false, specT = 0;
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
   for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
 function geo() { // a jump, with no easing: used at the start and when the window changes size
+  document.documentElement.classList.toggle("tall", isTall());
   gradPos();
   document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px");
   applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
@@ -458,6 +495,7 @@ function setWord(w) {
   // the scroller keeps moving with the old word while you type; once you pause, the old word fades out and the new one
   // fades in, both still moving, the new one starting where the old copy in the middle of the screen starts
   clearTimeout(scrollBack); scrollBack = setTimeout(crossToWord, 450);
+  if (isTall()) { sizeTargets(); layoutTall(); }
 }
 function crossToWord() {
   // the big text scales to the new word's size, and from the next copy on the scroller runs the new word: the copies
@@ -472,15 +510,17 @@ const swapWord = setWord;
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   ease(Math.min(dt, 1 / 30)); loupeFollow(Math.min(dt, 1 / 30));
-  if (heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
+  if (heroOn && isTall()) drawTall(dt);
+  else if (heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
 }
 
 // the specimen below the scroller
-const UPPER_LINES = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
-const FIG_LINES = ["01234", "56789"];
+const NARROW = document.documentElement.clientWidth < 700; // a phone gets three letters to a line, so they stay big
+const UPPER_LINES = NARROW ? ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"] : ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
+const FIG_LINES = NARROW ? ["012", "345", "678", "9"] : ["01234", "56789"];
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
-const PUNCT_LINES = ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
+const PUNCT_LINES = NARROW ? ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-", "–—_", "()[]", "{}/\\|", "@#", "$%&", "*+=", "<>^~", "°·•×", "£€"] : ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", FIGS = "0123456789", PUNCT = "!?¡¿.,:;…'\"‘’“”«»-–—_()[]{}/\\|@#$%&*+=<>^~°·•×£€";
 const ALL = [...(UPPER + FIGS + PUNCT)];
 const esc = c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c;
@@ -632,11 +672,11 @@ function layoutUse() {
   c.style.fontSize = cf + "px"; c.style.gap = cf * GAP + "px";
 }
 function layoutSpec() {
-  const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10;
+  const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10, narrow = n === 3;
   fitSame($("upper")); fitSame($("figs"));
   fitSame($("punct")); // punctuation too: one size, its longest line at the full width
-  layoutKerning(n, gut); layoutConstruct(n);
-  const fs = columns($("grid"), ALL, n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
+  layoutKerning(narrow ? 2 : n, gut); layoutConstruct(n);
+  const fs = columns($("grid"), ALL, narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
   $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
   if (rowsOn.has($("use"))) layoutUse();
   if (!gradDone) { gradDone = true; gradPos(); }
