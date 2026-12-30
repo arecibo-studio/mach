@@ -239,6 +239,7 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
 #grid div{display:grid;place-items:center;height:var(--cellH,112px);position:relative;font-size:var(--gfs,52px)!important;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font:400 52px/1 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
 #grid div span{position:absolute;left:6px;bottom:5px}
 #grid div span.ch{left:auto;right:6px}
+html.phone #grid div span{font-size:9px} /* four to a row leaves little room */
 /* in use: three posters and a T-shirt, set live in the font at the current settings */
 .uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .poster{position:relative;aspect-ratio:1/1.414;overflow:hidden;background:var(--ink);color:var(--bg0);display:flex;flex-direction:column;justify-content:space-between;padding:4%}
@@ -437,7 +438,7 @@ function ease(dt) {
   // While anything moves only what's on screen follows, every frame (liveSpec). Once it's quiet the whole page takes the
   // new settings in one go
   if (quiet && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root);
-    for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; window.__lbFit?.(); }
+    for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; window.__lbFit?.(true); }
   sizeMoving = spring(D, V, "fN", T.fN, dt, 0.01) | spring(D, V, "fW", T.fW, dt, 0.01);
   if (typeMoving || sizeMoving) busyT = performance.now();
   if (sizeMoving || typeMoving) { if (!heroOn) heroLate = true; else placeHero(); }
@@ -634,7 +635,7 @@ function railStep() {
 }
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-  pinStart(); railStep(); ease(Math.min(dt, 1 / 30)); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
+  pinStart(); railStep(); ease(Math.min(dt, 1 / 30)); lbGlideStep(); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
   if (heroOn && isTall()) drawTall(dt);
   if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
@@ -997,7 +998,15 @@ function lbOpen(i, cell) {
   lbBox.style.transformOrigin = `${r.left + r.width / 2 - (b.left + b.width / 2 - w / 2)}px ${r.top + r.height / 2 - (b.top + b.height / 2 - w / 2)}px`;
   void lb.offsetWidth; lb.classList.add("on"); $("lbX").focus({ preventScroll: true });
 }
-window.__lbFit = () => { if (!lb.hidden) lbBox.querySelectorAll(".gl").forEach(e => { e.style.fontSize = lbSize(); onGrid(e, e.textContent); }); }; // refit once the sliders stop
+// refit the letter to the square. Once the sliders stop it glides to its new size and place; while the panel moves it just keeps up
+const lbGlide = { el: null, t0: 0, from: null, to: null };
+const lbPut = (e, v) => { e.style.fontSize = v[0] + "px"; e.style.width = v[1] + "em"; e.style.paddingLeft = v[2] + "em"; };
+const lbGet = e => [parseFloat(e.style.fontSize), parseFloat(e.style.width), parseFloat(e.style.paddingLeft) || 0];
+window.__lbFit = glide => { if (lb.hidden) return; const e = lbCur, from = lbGet(e); lbFill(e, lbI); lbGlide.el = null;
+  const to = lbGet(e); if (!glide || STILL || !(from[0] > 0) || from.every((v, i) => Math.abs(v - to[i]) < 0.001)) return;
+  Object.assign(lbGlide, { el: e, t0: performance.now(), from, to }); lbPut(e, from); };
+function lbGlideStep() { const g = lbGlide; if (!g.el) return; if (g.el !== lbCur || lb.hidden) { g.el = null; return; } // swiped on or closed
+  const x = Math.min(1, (performance.now() - g.t0) / 450), k = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; lbPut(g.el, g.from.map((v, i) => v + (g.to[i] - v) * k)); if (x === 1) g.el = null; }
 function lbClose() { lb.classList.remove("on"); document.documentElement.classList.remove("lbOpen"); lb.style.removeProperty("--fv");
   lbBox.style.transition = ""; lbBox.style.transform = "";
   setTimeout(() => { if (!lb.classList.contains("on")) lb.hidden = true; }, 400); }
