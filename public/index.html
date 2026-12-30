@@ -34,6 +34,8 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 #stage{position:absolute;inset:0;overflow:hidden}
 #segs{position:absolute;left:0;top:0;font-family:Mach,sans-serif;font-kerning:normal;line-height:1;white-space:pre;color:var(--tc,var(--ink))}
 #segs span{position:absolute;left:0;top:0}
+/* no scroller on a phone for now: Mach, then the word straight under it */
+html.phone #stage{display:none}
 /* the scroller cross-fades to a new word: old copies fade out on their own layer, new ones fade in */
 .ghost{transition:opacity .8s cubic-bezier(.2,.6,.35,1)}
 #segs text.fadein{animation:freshFill .6s cubic-bezier(.65,0,.35,1)}
@@ -48,10 +50,10 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 :root.tg .gt{background:var(--tg) var(--bx,0px) 0/var(--pw,100vw) 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
 
 #name{position:absolute;top:0;left:10px;width:max-content}
-/* on an upright phone: Mach and the word fill the screen, instead of being squeezed across it */
+/* on an upright phone: Mach and the word are stacked to fill it, instead of being squeezed across it */
 #tall{display:none;position:absolute;inset:0;overflow:hidden;color:var(--tc,var(--ink));font:400 20px/.6997 Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);touch-action:pan-y}
 .tall #tall{display:block}.tall #stage,.tall #name,.tall #wordRow{visibility:hidden}
-#tall .run{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
+#tall .run{position:absolute;left:10px;top:10px;white-space:pre}
 #tall .run div{margin-bottom:14px} /* the same as GAP */
 #loading{position:absolute;inset:0;display:grid;place-items:center}
 </style>
@@ -78,6 +80,8 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 .wd:focus-within #tick{display:none}
 @keyframes blink{50%{opacity:0}}
 #msg{width:100%;height:auto;line-height:1.2;color:var(--ink);background:transparent;border:0;border-radius:0;padding:0 1px;outline:none}
+/* a phone zooms the page in on any text box under 16px; the box is set at 16px and drawn at half size, so it looks the same and doesn't zoom */
+html.phone #msg{font-size:16px;transform:scale(.5078);transform-origin:0 50%;width:196.92%;margin:-4.73px 0;padding:0 1.97px}
 /* the word's line runs level with the slider lines: label row + gap + half the slider height */
 .wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
 
@@ -304,6 +308,7 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   $("name").style.top = (M - (ASC - CAP) * fN) + "px";
   // the word always sits on the bottom edge. The scroller is never shorter than Mach: past that point
   // the word grows up over the scroller instead of squeezing it, and over Mach too if it has to, always full width
+  if (PHONE && !isTall()) { vh = M + CAP * fN + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; } // no scroller on a phone: the word sits right under Mach
   const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
   $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
   $("drop").style.height = "0px";
@@ -313,32 +318,31 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (isTall()) layoutTall();
 }
 // ---------- an upright phone ----------
-const isTall = () => PHONE && matchMedia("(orientation: portrait) and (max-width: 699px)").matches;
+const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches;
 const linesOf = (w, n) => { const c = [...w], o = []; for (let i = 0; i < c.length; i += n) o.push(c.slice(i, i + n).join("")); return o; };
-const PT = { html: "", at: 0, len: 1, per: 2 }; // at: how far round it is, as a share of its length, so it holds its place as it changes size
+const PT = { html: "", per: 2 };
 function layoutTall() {
-  // Mach, then the word, stacked and climbing the screen: two letters to a line, or one once the type gets so wide
+  // Mach, then the word, stacked down the screen and standing still: two letters to a line, or one once the type gets so wide
   // that two would be thin strips. Every line runs out to the full width
   const el = $("tall"), word = (S.word || "Mach").toUpperCase(), W = vw - 2 * M, high = CAP * 100 / w100("HH");
   if (high < 0.17) PT.per = 1; else if (high > 0.2) PT.per = 2;
   const L = [...linesOf("MACH", PT.per), ...(word === "MACH" ? [] : linesOf(word, PT.per))], most = (PT.per === 2 ? 1.6 : 1.15) * W * 100 / w100(PT.per === 2 ? "HH" : "H");
-  const f = L.map(t => Math.min(most, W * 100 / w100(t))), H = f.reduce((a, b) => a + b * CAP + GAP, 0), n = Math.ceil(vh / H) + 1, key = L.join("|") + "x" + n;
-  if (key !== PT.html) { PT.html = key; const one = L.map(t => `<div>${[...t].map(esc).join("")}</div>`).join(""); el.innerHTML = `<div class="run">${one.repeat(n)}</div>`; }
-  PT.len = H; [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i % L.length] + "px"; });
-  drawTall(0);
+  const f = L.map(t => Math.min(most, W * 100 / w100(t))), key = L.join("|");
+  if (key !== PT.html) { PT.html = key; el.innerHTML = `<div class="run">${L.map(t => `<div>${[...t].map(esc).join("")}</div>`).join("")}</div>`; }
+  [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i] + "px"; });
+  $("hero").style.height = 2 * M - GAP + f.reduce((a, b) => a + b * CAP + GAP, 0) + "px";
 }
-const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function drawTall(dt) { if (!STILL && !S.paused) PT.at = (PT.at + 26 * speedFor(D.wdth) * dt / PT.len) % 1;
-  if ($("tall").firstChild) $("tall").firstChild.style.transform = `translate3d(${M}px,${(M - PT.at * PT.len).toFixed(2)}px,0)`; }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
   // once the sliders settle or when it comes back into view
   if (heroOn || all) { segs.style.fontVariationSettings = fv; for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv); sizeTargets(); heroFv = fv; }
-  if (specOn) { for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
-  if ([...rowsOn].some(r => r.id !== "construct")) specDirty = true;
+  // on a phone the specimen under the sliders follows every fifth of a second while they move, the type at the top every frame
+  const rowsNow = !PHONE || all || performance.now() - rowT > 200;
+  if (specOn && rowsNow) { rowT = performance.now(); for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
+  if (rowsNow && [...rowsOn].some(r => r.id !== "construct")) specDirty = true;
 }
-let heroFv = "";
+let heroFv = "", rowT = 0;
 let specDirty = true, specOn = false, specT = 0;
 // the text gradients run across the whole page width, lined up with the page whatever the block's own position
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
@@ -354,7 +358,7 @@ let phoneOdd = false, heroLate = false, busyT = -1e9;
 function ease(dt) {
   let typeMoving = false, sizeMoving = false, colMoving = false;
   for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
-  const skip = PHONE && (phoneOdd = !phoneOdd); // on a phone, every other frame
+  const skip = false; // every frame now that there's no scroller on a phone; the specimen is what's spaced out below
   if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(!typeMoving); D._applied = fvOf(); }
   if (heroFv !== D._applied && (heroOn || !typeMoving)) { applyType(true); placeHero(); } // the top catches up
   // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
@@ -367,8 +371,10 @@ function ease(dt) {
   if (heroLate && heroOn && !skip) { heroLate = false; placeHero(); } // scrolled back up mid-change
   for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
   if (colMoving) paintColours();
-  // the specimen follows while it is on screen, a little less often than every frame
-  if (specDirty && specOn) { layoutSpec(); specDirty = false; }
+  // the specimen follows while it is on screen; while the sliders move on a phone it's laid out every fifth of a second
+  // rather than every frame, which is what made the type stutter there
+  const now = performance.now();
+  if (specDirty && specOn && (!PHONE || !typeMoving || now - specT > 200)) { layoutSpec(); specDirty = false; specT = now; }
   if (cOn) renderConstruct(); // only redraws when the settings or the character have changed
 }
 const pxPerSec = () => speedFor(D.wdth) * vh * 0.25;
@@ -382,6 +388,7 @@ function makeSeg() { const el = document.createElement("span"); el.textContent =
 const measure = s => { s.w = Math.max(w100(s.el.textContent), w100("H")) * fs / 100; };
 let rebasing = false;
 function fill() {
+  if (PHONE) return; // no scroller on a phone for now
   while (list.length && list[0].x + list[0].w < -2) {
     // the next copy always follows on from the one leaving, even when the gap is wider than the screen
     if (list.length === 1) { const o = list[0], n = makeSeg(); measure(n); n.x = o.x + o.w + gap; list.push(n); }
@@ -394,6 +401,7 @@ function fill() {
 // positioned with x and y (not a transform) so the type's gradient stays fixed to the screen while the letters move through it
 let off = 0, offBase = null;
 function draw() {
+  if (PHONE) return;
   // a copy keeps the x it was given; only the group moves. A copy whose place no longer matches (a new one, or after
   // a resize) is given a fresh x
   if (Math.abs(off) > 1e5) { off = 0; for (const s of list) s.ax = null; }
@@ -480,7 +488,7 @@ function setWord(w) {
   specDirty = true;
   // while you type, the small word keeps its size, so it can run off the edge or fall short of it; once you pause it
   // eases back to exactly the full width (and the big scroller eases to the room left), as the big word changes over
-  if (!list.length) { sizeTargets(); restartScroller(); return; }
+  if (!list.length && !PHONE) { sizeTargets(); restartScroller(); return; }
   // the scroller keeps moving with the old word while you type; once you pause, the old word fades out and the new one
   // fades in, both still moving, the new one starting where the old copy in the middle of the screen starts
   clearTimeout(scrollBack); scrollBack = setTimeout(crossToWord, 450);
@@ -494,13 +502,13 @@ function crossToWord() {
   while (list.length > 1 && list[list.length - 1].x >= vw) list.pop().el.remove();
   fill();
 }
-function restartScroller() { for (const s of list) s.el.remove(); list = []; const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); fill(); draw(); }
+function restartScroller() { if (PHONE) return; for (const s of list) s.el.remove(); list = []; const s = makeSeg(); s.x = vw * 0.12; measure(s); list.push(s); fill(); draw(); }
 const swapWord = setWord;
+
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   ease(Math.min(dt, 1 / 30)); loupeFollow(Math.min(dt, 1 / 30));
-  if (heroOn && isTall()) drawTall(dt);
-  else if (heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
+  if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
 }
 
@@ -663,7 +671,10 @@ function layoutUse() {
   fitLines($("uLines")); const c = $("uTee"), cf = Math.min(c.clientWidth * 100 / Math.max(...L.map(t => textWidth(t, 100))), c.parentElement.clientHeight * 0.3 / (L.length * (CAP + GAP)));
   c.style.fontSize = cf + "px"; c.style.gap = cf * GAP + "px";
 }
+// what the specimen was last laid out for: the settings, the width and the word
+let specKey = "", useKey = ""; const specNow = () => D._applied + "|" + document.documentElement.clientWidth + "|" + S.word;
 function layoutSpec() {
+  specKey = specNow(); if (rowsOn.has($("use"))) useKey = specKey;
   const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10, narrow = n === 3;
   specLines(); fitSame($("upper")); fitSame($("figs"));
   fitSame($("punct")); // punctuation too: one size, its longest line at the full width
@@ -682,7 +693,7 @@ function stuck() {
   $("bar").classList.toggle("stuck", on);
   b.title = b.ariaLabel = on ? "Back to the top" : "See the whole alphabet";
 }
-addEventListener("scroll", stuck, { passive: true });
+let stuckOn = null; addEventListener("scroll", () => { if (stuckOn === null) stuckOn = requestAnimationFrame(() => { stuckOn = null; stuck(); }); }, { passive: true }); // once a frame at most
 $("up").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
 // skip the scroller's work while it is scrolled out of view
 let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe($("hero"));
@@ -715,7 +726,8 @@ addEventListener("keydown", e => {
 // where the ticker sits: just after the end of the word in the box
 const ctx = document.createElement("canvas").getContext("2d");
 function placeTick() { const m = $("msg"), cs = getComputedStyle(m); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  $("tick").style.left = Math.min(m.clientWidth - 2, ctx.measureText(m.value || m.placeholder).width + 3) + "px"; }
+  const k = PHONE ? 0.5078 : 1; // a phone draws the box at half size
+  $("tick").style.left = Math.min(m.clientWidth * k - 2, ctx.measureText(m.value || m.placeholder).width * k + 3) + "px"; }
 $("msg").addEventListener("input", placeTick); $("msg").addEventListener("blur", () => setTimeout(placeTick, 0));
 
 // the tab icon: a little ticker tape, MACH in light grey running through a dark square. Browsers that show a changing
@@ -781,10 +793,11 @@ $("grid").addEventListener("pointermove", e => { if (e.pointerType === "touch") 
 $("grid").addEventListener("pointerleave", () => loupe.classList.remove("on"));
 addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true });
 
-addEventListener("resize", () => { geo(); specDirty = true; fill(); draw(); });
+let sizeSeen = "";
+addEventListener("resize", () => { const k = $("hero").clientWidth + "x" + $("hero").clientHeight + "x" + document.documentElement.clientWidth; if (k === sizeSeen) return; sizeSeen = k; geo(); specDirty = true; specKey = ""; fill(); draw(); });
 new IntersectionObserver(es => { specOn = es[0].isIntersecting; if (specOn) specDirty = true; }, { rootMargin: "-4px 0px" }).observe($("spec"));
 // which sections of the specimen are on screen: only those follow the sliders frame by frame
-const rowsOn = new Set(), rowIO = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? rowsOn.add(e.target) : rowsOn.delete(e.target); specDirty = true; }, { rootMargin: "-4px 0px" });
+const rowsOn = new Set(), rowIO = new IntersectionObserver(es => { let come = false; for (const e of es) { if (e.isIntersecting) { rowsOn.add(e.target); come = come || specKey !== specNow() || (e.target.id === "use" && useKey !== specNow()); } else rowsOn.delete(e.target); } if (come) specDirty = true; }, { rootMargin: "-4px 0px" });
 document.querySelectorAll("#spec > .row").forEach(r => rowIO.observe(r)); // a sliver at the edge (the bar's fraction of a pixel) isn't on screen
 new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-4px 0px" }).observe($("construct"));
 
