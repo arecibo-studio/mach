@@ -140,10 +140,11 @@ html.side #hero{height:100vh;height:calc(max(100lvh,var(--scr,0px)) + var(--nudg
 html.side #lb::before{bottom:auto;height:100vh;height:100lvh}
 html.side body{padding-right:var(--rail)}
 html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
-html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;z-index:31}
-/* the strip's line belongs to the page, not the screen: an iPhone cuts anything fixed off at its address bar and clock, but the page runs behind them */
+html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:none;z-index:31}
+/* the strip's background and line belong to the page, not the screen: an iPhone cuts anything fixed off at its address bar and clock, but the page runs behind them */
+html.side #bar.stuck{box-shadow:none}
 html.side body{position:relative}
-html.side body::after{content:"";position:absolute;top:0;bottom:0;right:var(--railNow);width:1px;background:color-mix(in srgb,var(--ink) 25%,transparent);z-index:31;pointer-events:none}
+html.side body::after{content:"";position:absolute;top:0;bottom:0;right:0;width:var(--railNow);box-sizing:border-box;background:var(--bg0);border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);z-index:30;pointer-events:none}
 html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
