@@ -311,8 +311,8 @@ const CAP = 459 / 656, NS = "http://www.w3.org/2000/svg", $ = id => document.get
 // speed is locked to the width: 2 at the narrowest, 6 at the widest
 const speedFor = wdth => 2 + 4 * (wdth - 100) / 100;
 const oneWord = v => (v || "").trim().split(/\s+/)[0] || "";
-let S = { word: WORDS[0], wi: 0, wght: 400, wdth: 100, yopq: 15, diag: 0, bg: START, paused: false };
-try { const o = JSON.parse(localStorage.getItem("mach-scroller-3") || "{}"); for (const k in S) if (k in o) S[k] = o[k]; } catch (e) {}
+let S = { word: WORDS[0], wi: 0, wght: 100, wdth: 100, yopq: 4, diag: 0, bg: START, paused: false };
+try { const o = JSON.parse(localStorage.getItem("mach-scroller-3") || "{}"); for (const k in S) if (k in o && !["wght", "wdth", "yopq", "diag"].includes(k)) S[k] = o[k]; } catch (e) {} // the sliders always start at their lowest; only the word and colour are remembered
 const keep = () => { try { localStorage.setItem("mach-scroller-3", JSON.stringify(S)); } catch (e) {} };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
@@ -1047,7 +1047,7 @@ new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-
 
 function start(d) {
   for (const k in S) if (d && k in d) S[k] = d[k];
-  S.word = PHONE ? WORDS[0] : oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15)); S.diag = Math.min(100, Math.max(0, +S.diag || 0));
+  S.word = PHONE ? WORDS[0] : oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 4)); S.diag = Math.min(100, Math.max(0, +S.diag || 0));
   for (const k of ["wght", "wdth", "yopq", "diag"]) D[k] = S[k];
   syncUI(); $("msg").value = S.word; specimen(); setSvgLetters($("word"), S.word); colourTargets(); D.c = T.c.slice(); paintColours(); geo();
   const go = () => { $("loading").remove(); tapeIcon();
