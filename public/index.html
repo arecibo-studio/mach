@@ -133,10 +133,14 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
    opens a second line beside it, with the word and the three sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
 html.side.open{--railNow:104px}
+/* full height: the strip's background and the top of the page reach the tallest the screen gets (behind Safari's address bar),
+   while what's on the strip follows the height you can see, so Settings stays just above the address bar */
+html.side #hero{height:100vh;height:100lvh}
+html.side #lb::before{bottom:auto;height:100vh;height:100lvh}
 html.side body{padding-right:var(--rail)}
 html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
-html.side #bar{position:fixed;top:0;right:0;bottom:0;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;box-shadow:-1px 0 0 color-mix(in srgb,var(--ink) 25%,transparent);z-index:31}
-html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100svh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
+html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;box-shadow:-1px 0 0 color-mix(in srgb,var(--ink) 25%,transparent);z-index:31}
+html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
