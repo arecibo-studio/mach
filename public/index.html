@@ -52,11 +52,15 @@ html.phone #stage{display:none}
 #name{position:absolute;top:0;left:10px;width:max-content}
 /* on an upright phone: Mach and the word run on their sides, one down each half, instead of being squeezed across it */
 #tall{display:none;position:absolute;inset:0;overflow:hidden;color:var(--tc,var(--ink));font:400 20px/.6997 Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);touch-action:pan-y}
-.tall #tall{display:block}.tall #stage,.tall #name,.tall #wordRow{visibility:hidden}
+.tall #tall{display:block}.tall #stage,.tall #name,.tall.turned #wordRow{visibility:hidden}
+/* on a phone the three sliders sit one above the other */
+html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
+html.phone .sl{max-width:none;min-width:0}
 #tall .run{position:absolute;left:0;top:0;display:flex;white-space:pre;transform-origin:0 0;will-change:transform}
 #tall .run div{flex:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center}
 </style>
+<div id="svh" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none"></div>
 <section id="hero">
 <div id="stage" aria-label="Scrolling word"><div id="segs"></div></div>
 <div class="mach gt" id="name">Mach</div>
@@ -309,6 +313,10 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   // the word always sits on the bottom edge. The scroller is never shorter than Mach: past that point
   // the word grows up over the scroller instead of squeezing it, and over Mach too if it has to, always full width
   if (PHONE && !isTall()) { vh = M + CAP * fN + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; } // no scroller on a phone: the word sits right under Mach
+  if (isTall() && !TURNED) { // Mach, the scroller at a height that never changes with the word, then the word under it: the page grows instead
+    const capN = CAP * (vw - 2 * M) * 100 / w100("MACH");
+    PT.cap = Math.max(20, PT.screen - barH - 2 * M - GAP - capN); PT.top = M + capN + GAP; // the scroller ends just above the sliders on the first screen, whatever the word
+    vh = PT.top + PT.cap + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; }
   const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
   $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
   $("drop").style.height = "0px";
@@ -319,14 +327,14 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
 }
 // ---------- an upright phone ----------
 const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches;
-const PT = { html: "", runs: [] }, TURNED = /[?&]turn=1/.test(location.search);
+const PT = { html: "", runs: [], screen: 0, cap: 0, top: 0 }, TURNED = /[?&]turn=1/.test(location.search);
 function layoutTall() {
   // Mach standing still across the full width at the top, and the word running right along the rest of the screen below it.
   // ?turn=1 shows the earlier version instead: two columns on their sides, Mach running up the left, the word down the right
   const el = $("tall"), words = ["MACH", (S.word || "Mach").toUpperCase()];
   let f, cap;
   if (TURNED) { cap = (vw - 2 * M - GAP) / 2; f = [cap / CAP, cap / CAP]; }
-  else { const fN = (vw - 2 * M) * 100 / w100("MACH"), capN = CAP * fN; cap = Math.max(20, vh - 2 * M - GAP - capN); f = [fN, cap / CAP]; PT.top = M + capN + GAP; }
+  else { const fN = (vw - 2 * M) * 100 / w100("MACH"); cap = PT.cap; f = [fN, cap / CAP]; }
   const len = words.map((t, i) => Math.max(1, (i || TURNED ? Math.max(w100(t), w100("H")) : w100(t)) * f[i] / 100));
   const n = len.map((l, i) => !TURNED && !i ? 1 : Math.ceil((TURNED ? vh : vw) / l) + 1), key = words.join("|") + "|" + n.join();
   if (key !== PT.html) { PT.html = key; el.innerHTML = words.map((t, i) => `<div class="run">${`<div>${[...t].map(esc).join("")}</div>`.repeat(n[i])}</div>`).join("");
@@ -356,7 +364,7 @@ let specDirty = true, specOn = false, specT = 0;
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
   for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
 function geo() { // a jump, with no easing: used at the start and when the window changes size
-  document.documentElement.classList.toggle("tall", isTall()); if (isTall()) $("hero").style.height = ""; // back to a full screen after being on its side
+  document.documentElement.classList.toggle("tall", isTall()); document.documentElement.classList.toggle("turned", TURNED); PT.screen = $("svh").offsetHeight; if (isTall()) $("hero").style.height = ""; // back to a full screen after being on its side
   gradPos();
   document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px");
   applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
