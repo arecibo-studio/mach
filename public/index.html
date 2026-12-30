@@ -89,8 +89,11 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 .wd:focus-within #tick{display:none}
 @keyframes blink{50%{opacity:0}}
 #msg{width:100%;height:auto;line-height:1.2;color:var(--ink);background:transparent;border:0;border-radius:0;padding:0 1px;outline:none}
-/* a phone zooms the page in on any text box under 16px; the box is set at 16px and drawn at half size, so it looks the same and doesn't zoom */
-html.phone #msg{font-size:16px;transform:scale(.5078);transform-origin:0 50%;width:196.92%;margin:-4.73px 0;padding:0 1.97px}
+/* a phone zooms the page in on any text box under 16px; the box is set at 16px and drawn at three quarters, so it looks the same and doesn't zoom */
+html.phone #msg{font-size:16px;transform:scale(.75);transform-origin:0 50%;width:133.34%;margin:-2.4px 0;padding:0 1.33px}
+/* the small text is 12px on a phone, 8.125px on a computer */
+html.phone{--small:500 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+html.phone .wd{align-content:start}html.phone .wd::after{top:23px}html.phone #tick{height:13px}
 /* the word's line runs level with the slider lines: label row + gap + half the slider height */
 .wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
 
@@ -749,7 +752,7 @@ addEventListener("keydown", e => {
 // where the ticker sits: just after the end of the word in the box
 const ctx = document.createElement("canvas").getContext("2d");
 function placeTick() { const m = $("msg"), cs = getComputedStyle(m); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const k = PHONE ? 0.5078 : 1; // a phone draws the box at half size
+  const k = PHONE ? 0.75 : 1; // a phone draws the box at three quarters
   $("tick").style.left = Math.min(m.clientWidth * k - 2, ctx.measureText(m.value || m.placeholder).width * k + 3) + "px"; }
 $("msg").addEventListener("input", placeTick); $("msg").addEventListener("blur", () => setTimeout(placeTick, 0));
 
