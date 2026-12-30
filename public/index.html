@@ -50,11 +50,11 @@ html.phone #stage{display:none}
 :root.tg .gt{background:var(--tg) var(--bx,0px) 0/var(--pw,100vw) 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
 
 #name{position:absolute;top:0;left:10px;width:max-content}
-/* on an upright phone: Mach and the word are stacked to fill it, instead of being squeezed across it */
+/* on an upright phone: Mach and the word run on their sides, one down each half, instead of being squeezed across it */
 #tall{display:none;position:absolute;inset:0;overflow:hidden;color:var(--tc,var(--ink));font:400 20px/.6997 Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);touch-action:pan-y}
 .tall #tall{display:block}.tall #stage,.tall #name,.tall #wordRow{visibility:hidden}
-#tall .run{position:absolute;left:10px;top:10px;white-space:pre}
-#tall .run div{margin-bottom:14px} /* the same as GAP */
+#tall .run{position:absolute;left:0;top:0;display:flex;white-space:pre;transform-origin:0 0;will-change:transform}
+#tall .run div{flex:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center}
 </style>
 <section id="hero">
@@ -319,19 +319,20 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
 }
 // ---------- an upright phone ----------
 const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches;
-const linesOf = (w, n) => { const c = [...w], o = []; for (let i = 0; i < c.length; i += n) o.push(c.slice(i, i + n).join("")); return o; };
-const PT = { html: "", per: 2 };
+const PT = { html: "", runs: [] };
 function layoutTall() {
-  // Mach, then the word, stacked down the screen and standing still: two letters to a line, or one once the type gets so wide
-  // that two would be thin strips. Every line runs out to the full width
-  const el = $("tall"), word = (S.word || "Mach").toUpperCase(), W = vw - 2 * M, high = CAP * 100 / w100("HH");
-  if (high < 0.17) PT.per = 1; else if (high > 0.2) PT.per = 2;
-  const L = [...linesOf("MACH", PT.per), ...(word === "MACH" ? [] : linesOf(word, PT.per))], most = (PT.per === 2 ? 1.6 : 1.15) * W * 100 / w100(PT.per === 2 ? "HH" : "H");
-  const f = L.map(t => Math.min(most, W * 100 / w100(t))), key = L.join("|");
-  if (key !== PT.html) { PT.html = key; el.innerHTML = `<div class="run">${L.map(t => `<div>${[...t].map(esc).join("")}</div>`).join("")}</div>`; }
-  [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i] + "px"; });
-  $("hero").style.height = 2 * M - GAP + f.reduce((a, b) => a + b * CAP + GAP, 0) + "px";
+  // two columns on their sides, each half the screen wide: Mach running up the left, the word running down the right
+  const el = $("tall"), words = ["MACH", (S.word || "Mach").toUpperCase()], cap = (vw - 2 * M - GAP) / 2, f = cap / CAP;
+  const len = words.map(t => Math.max(1, w100(t) * f / 100)), n = len.map(l => Math.ceil(vh / l) + 1), key = words.join("|") + "|" + n.join();
+  if (key !== PT.html) { PT.html = key; el.innerHTML = words.map((t, i) => `<div class="run">${`<div>${[...t].map(esc).join("")}</div>`.repeat(n[i])}</div>`).join("");
+    PT.runs = words.map((_, i) => ({ el: el.children[i], at: PT.runs[i] ? PT.runs[i].at : 0 })); }
+  PT.runs.forEach((r, i) => { r.len = len[i]; r.el.style.fontSize = f + "px"; for (const d of r.el.children) d.style.width = len[i] + "px";
+    r.put = i ? y => `translate3d(${vw - M}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`; });
+  drawTall(0);
 }
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // at: how far round, as a share of its length, so it holds its place as it changes size
+  for (const r of PT.runs) { r.at = (r.at + v * dt / r.len) % 1; r.el.style.transform = r.put(r.at * r.len); } }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
@@ -348,7 +349,7 @@ let specDirty = true, specOn = false, specT = 0;
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
   for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
 function geo() { // a jump, with no easing: used at the start and when the window changes size
-  document.documentElement.classList.toggle("tall", isTall());
+  document.documentElement.classList.toggle("tall", isTall()); if (isTall()) $("hero").style.height = ""; // back to a full screen after being on its side
   gradPos();
   document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px");
   applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
@@ -508,6 +509,7 @@ const swapWord = setWord;
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   ease(Math.min(dt, 1 / 30)); loupeFollow(Math.min(dt, 1 / 30));
+  if (heroOn && isTall()) drawTall(dt);
   if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
 }
