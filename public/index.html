@@ -71,7 +71,7 @@ html.phone #dots{flex:1 0 100%;margin-left:0;align-items:center}
 html.phone #bar{padding:8px 10px}
 html.phone .sl{max-width:none;min-width:0}
 /* the word to type goes above the sliders, and the sliders are big enough for a finger */
-html.phone .wd{order:-1;min-height:34px} /* room for its underline above the first slider */
+html.phone .wd,html.phone #wordRow{display:none} /* phones only show Mach: no word of your own */
 html.phone .sl input{height:36px}
 html.phone .sl input::-webkit-slider-thumb{width:18px;height:18px;margin-top:-8.25px}
 html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
@@ -107,7 +107,6 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 .wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
 /* the small text is 12px on a phone, 8.125px on a computer */
 html.phone{--small:500 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
-html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 
 #sliders{display:flex;gap:28px;flex-wrap:wrap;flex:1 1 420px}
 .sl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:1 1 120px;max-width:220px}
@@ -131,7 +130,7 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #down svg path{vector-effect:non-scaling-stroke}
 #barIn{display:contents}#mk{display:none}
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
-   opens a second line beside it, with the word and the four sliders end to end down the screen */
+   opens a second line beside it, with the four sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
 html.side.open{--railNow:104px}
 /* full height: the strip's background and the top of the page reach the tallest the screen gets (behind Safari's address bar),
@@ -149,9 +148,8 @@ html.side body{position:relative}
 html.side #band{display:block;position:absolute;top:0;bottom:0;right:0;width:var(--railNow);box-sizing:border-box;background:var(--bg0);border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);z-index:30;pointer-events:none}
 html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
-html.side #sliders{order:1;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
-html.side .wd{min-height:0;align-content:start;padding-top:13px;align-self:start}html.side .wd::after{top:35px}
 /* Mach at the top of the strip, in the same small text as the rest, and Settings at the bottom */
 html.side #mk{display:block;margin-right:auto;font:var(--small);align-self:center;color:var(--ink)}
 html.side #tools{order:1;margin:0 0 0 8px}
@@ -277,7 +275,7 @@ html.phone #grid div span{font-size:9px} /* four to a row leaves little room */
   <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
   <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
   <div id="lb" role="dialog" aria-modal="true" aria-label="Character" hidden><div id="lbBox"><span class="gl"></span><span id="lbN"></span><button id="lbX" type="button">Close</button><b id="lbCode"></b><b id="lbChar"></b></div><p id="lbHint">Swipe for the next one</p></div>
-  <div class="row" id="use"><div class="lab">In use<small>type a word above to set your own</small></div>
+  <div class="row" id="use"><div class="lab">In use<small id="useNote">type a word above to set your own</small></div>
     <div class="uses" aria-hidden="true">
       <div class="poster"><div class="stack" id="uWord"></div><p><span>Mach</span><span>arecibo.studio</span></p></div>
       <div class="poster line"><div class="huge"><span id="uBig"></span></div></div>
@@ -324,7 +322,7 @@ const svg = $("stage"), segs = $("segs");
 // graphics chip, so it is only redrawn every two screens of travel. Its gradient then travels with the words,
 // reflected so it has no seams. Add ?phone=1 or ?phone=0 to the address to force either way
 const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
-if (PHONE) document.documentElement.classList.add("phone");
+if (PHONE) { document.documentElement.classList.add("phone"); $("useNote").textContent = "posters and a T-shirt"; }
 { const b = S.bg; if (b && b.s && new Set(b.s).size > 1 || b && b.t) { const m = b.s[Math.floor(b.s.length / 2)]; S.bg = { s: [m, m, m], ink: b.ink }; } } // a gradient saved from before becomes one flat colour
 const barSize = () => document.documentElement.classList.contains("side") ? 0 : $("bar").offsetHeight; // down the side it takes no height
 let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
@@ -372,12 +370,7 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   $("name").style.top = (M - (ASC - CAP) * fN) + "px";
   // the word always sits on the bottom edge. The scroller is never shorter than Mach: past that point
   // the word grows up over the scroller instead of squeezing it, and over Mach too if it has to, always full width
-  if (PHONE && !isTall()) { vh = M + CAP * fN + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; } // no scroller on a phone: the word sits right under Mach
-  if (isTall() && !TURNED) { // Mach, the scroller at a height that never changes with the word, then the word under it: the page grows instead
-    const capN = CAP * (vw - 2 * M) * 100 / w100("MACH");
-    // the scroller leaves room on the first screen for a word about as tall as Mach under it, above the sliders; its height never changes with the word
-    PT.cap = Math.max(20, PT.screen - barH - 2 * M - 2 * GAP - 2 * capN); PT.top = M + capN + GAP;
-    vh = PT.top + PT.cap + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; }
+  if (PHONE && !isTall()) { vh = M + CAP * fN + M; $("hero").style.height = vh + "px"; } // a phone on its side: just Mach, still, across the top
   const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
   $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
   $("drop").style.height = "0px";
@@ -387,28 +380,19 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (isTall()) layoutTall();
 }
 // ---------- an upright phone ----------
-const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches && TURNED; // an upright phone runs Mach and the word on their sides, with the bar down the right; ?turn=0 stacks them under each other
-const PT = { html: "", runs: [], screen: 0, cap: 0, top: 0 }, TURNED = !/[?&]turn=0/.test(location.search);
+const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches && TURNED; // an upright phone runs Mach on its side, with the bar down the right; ?turn=0 stacks them under each other
+const PT = { n: 0, runs: [], screen: 0 }, TURNED = !/[?&]turn=0/.test(location.search);
 function layoutTall() {
-  // Mach standing still across the full width at the top, and the word running right along the rest of the screen below it.
-  // ?turn=1 shows the earlier version instead: two columns on their sides, Mach running up the left, the word down the right
-  const el = $("tall"), words = ["MACH", (S.word || "Mach").toUpperCase()];
-  let f, cap;
-  if (TURNED) { cap = (vw - 2 * M - GAP) / 2; f = [cap / CAP, cap / CAP]; }
-  else { const fN = (vw - 2 * M) * 100 / w100("MACH"); cap = PT.cap; f = [fN, cap / CAP]; }
-  const len = words.map((t, i) => Math.max(1, (i || TURNED ? Math.max(w100(t), w100("H")) : w100(t)) * f[i] / 100));
-  const n = len.map((l, i) => !TURNED && !i ? 1 : Math.ceil((TURNED ? vh : vw) / l) + 1), key = words.join("|") + "|" + n.join();
-  if (key !== PT.html) { PT.html = key; el.innerHTML = words.map((t, i) => `<div class="run">${`<div>${[...t].map(esc).join("")}</div>`.repeat(n[i])}</div>`).join("");
-    PT.runs = words.map((_, i) => ({ el: el.children[i], at: PT.runs[i] ? PT.runs[i].at : 0 })); }
-  PT.runs.forEach((r, i) => { r.len = len[i]; r.el.style.fontSize = f[i] + "px"; for (const d of r.el.children) d.style.width = len[i] + "px";
-    r.still = !TURNED && !i;
-    r.put = TURNED ? (i ? y => `translate3d(${vw - M}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`)
-      : (i ? x => `translate3d(${(x - r.len).toFixed(2)}px,${PT.top.toFixed(2)}px,0)` : () => `translate3d(${M}px,${M}px,0)`); });
+  // Mach on its side, as wide as the screen allows, running down it over and over
+  const el = $("tall"), t = "MACH", f = (vw - 2 * M) / CAP, len = Math.max(1, w100(t) * f / 100), n = Math.ceil(vh / len) + 1;
+  if (n !== PT.n) { PT.n = n; el.innerHTML = `<div class="run">${`<div>${t}</div>`.repeat(n)}</div>`; PT.runs = [{ el: el.children[0], at: PT.runs[0] ? PT.runs[0].at : 0 }]; }
+  for (const r of PT.runs) { r.len = len; r.el.style.fontSize = f + "px"; for (const d of r.el.children) d.style.width = len + "px";
+    r.put = y => `translate3d(${vw - M}px,${(y - len).toFixed(2)}px,0) rotate(90deg)`; }
   drawTall(0);
 }
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // at: how far round, as a share of its length, so it holds its place as it changes size
-  for (const r of PT.runs) { if (!r.still) r.at = ((r.at - v * dt / r.len) % 1 + 1) % 1; /* each word comes in first letter first */ r.el.style.transform = r.put(r.at * r.len); } }
+function drawTall(dt) { const v = STILL || S.paused ? 0 : 45 * speedFor(D.wdth); // at: how far round, as a share of its length, so it holds its place as it changes size
+  for (const r of PT.runs) { r.at = ((r.at - v * dt / r.len) % 1 + 1) % 1; /* each word comes in first letter first */ r.el.style.transform = r.put(r.at * r.len); } }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
@@ -1062,7 +1046,7 @@ new IntersectionObserver(es => { cOn = es[0].isIntersecting; }, { rootMargin: "-
 
 function start(d) {
   for (const k in S) if (d && k in d) S[k] = d[k];
-  S.word = oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15)); S.diag = Math.min(100, Math.max(0, +S.diag || 0));
+  S.word = PHONE ? WORDS[0] : oneWord(S.word) || WORDS[0]; S.yopq = Math.min(15, Math.max(4, +S.yopq || 15)); S.diag = Math.min(100, Math.max(0, +S.diag || 0));
   for (const k of ["wght", "wdth", "yopq", "diag"]) D[k] = S[k];
   syncUI(); $("msg").value = S.word; specimen(); setSvgLetters($("word"), S.word); colourTargets(); D.c = T.c.slice(); paintColours(); geo();
   const go = () => { $("loading").remove(); tapeIcon();
