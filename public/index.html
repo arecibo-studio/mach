@@ -129,7 +129,7 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #bar.stuck #down svg{transform:rotate(180deg)}
 #down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #down svg path{vector-effect:non-scaling-stroke}
-#barIn{display:contents}
+#barIn{display:contents}#mk{display:none}
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
    opens a second line beside it, with the word and the three sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
@@ -142,6 +142,9 @@ html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
 html.side .wd{min-height:0;align-content:start;padding-top:13px;align-self:start}html.side .wd::after{top:35px}
+/* Mach at the top of the strip, always at its regular settings so it stays the same size, and Settings at the bottom */
+html.side #mk{display:block;margin-right:auto;font:400 24px/28px Mach,sans-serif;font-kerning:normal;font-variation-settings:"wght" 400,"wdth" 100,"YOPQ" 15;white-space:pre;color:var(--ink)}
+html.side #tools{order:1;margin:0 0 0 8px}
 html.side #down svg{transform:rotate(-90deg)}html.side #bar.stuck #down svg{transform:rotate(90deg)} /* still points down, then up */
 html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw - var(--railNow)),85vh)}
 </style>
@@ -154,6 +157,7 @@ html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw
     <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
   </div>
   <div id="dots" role="group" aria-label="Background">
+    <span id="mk" aria-hidden="true">Mach</span>
     <button type="button" id="tools" aria-expanded="false" aria-controls="sliders">Settings</button>
     <span id="ver" title="Which version of the page you're getting"></span>
     <button type="button" id="rGrad" title="Random gradient" aria-label="Random gradient"><i id="iGrad"></i></button>
