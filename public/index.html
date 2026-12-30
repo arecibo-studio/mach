@@ -52,8 +52,7 @@ body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--
 #tall{display:none;position:absolute;inset:0;overflow:hidden;color:var(--tc,var(--ink));font:400 20px/.6997 Mach,sans-serif;font-kerning:normal;font-variation-settings:var(--fv);touch-action:pan-y}
 .tall #tall{display:block}.tall #stage,.tall #name,.tall #wordRow{visibility:hidden}
 #tall .run{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
-#tall .run div{white-space:pre}
-#tall .turn{transform-origin:0 0;display:flex}
+#tall .run div{margin-bottom:14px} /* the same as GAP */
 #loading{position:absolute;inset:0;display:grid;place-items:center}
 </style>
 <section id="hero">
@@ -314,33 +313,23 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (isTall()) layoutTall();
 }
 // ---------- an upright phone ----------
-const isTall = () => PHONE && innerWidth < 700 && innerHeight > innerWidth;
-const pairsOf = w => { const c = [...w], o = []; for (let i = 0; i < c.length; i += 2) o.push(c.slice(i, i + 2).join("")); return o; };
-const TV = new URLSearchParams(location.search).get("v") || "stack";
-const PT = { runs: [], html: "" };
+const isTall = () => PHONE && matchMedia("(orientation: portrait) and (max-width: 699px)").matches;
+const linesOf = (w, n) => { const c = [...w], o = []; for (let i = 0; i < c.length; i += n) o.push(c.slice(i, i + n).join("")); return o; };
+const PT = { html: "", at: 0, len: 1, per: 2 }; // at: how far round it is, as a share of its length, so it holds its place as it changes size
 function layoutTall() {
-  const el = $("tall"), word = (S.word || "Mach").toUpperCase(), W = vw - 2 * M;
-  if (TV === "stack") {
-    // Mach, then the word, two letters to a line, every line run out to the full width
-    const L = [...pairsOf("MACH"), ...(word === "MACH" ? [] : pairsOf(word))], most = 1.6 * W * 100 / w100("HH");
-    const f = L.map(t => Math.min(most, W * 100 / w100(t))), H = f.reduce((a, b) => a + b * CAP + GAP, 0), n = Math.ceil(vh / H) + 1;
-    const html = L.join("|") + "x" + n;
-    if (html !== PT.html) { PT.html = html; el.innerHTML = `<div class="run">${Array.from({ length: n }, () => L.map(t => `<div>${esc(t[0])}${t.length > 1 ? esc([...t].slice(1).join("")) : ""}</div>`).join("")).join("")}</div>`;
-      PT.runs = [{ el: el.firstChild, len: H, at: PT.runs[0] ? PT.runs[0].at : 0, way: -1 }]; }
-    PT.runs[0].len = H; [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i % L.length] + "px"; d.style.marginBottom = GAP + "px"; });
-    PT.runs[0].put = y => `translate3d(${M}px,${(M - y).toFixed(2)}px,0)`;
-  } else {
-    // two columns on their sides: Mach running up, the word running down
-    const cap = (W - GAP) / 2, f = cap / CAP, T2 = ["MACH", word], len = T2.map(t => w100(t) * f / 100), n = len.map(l => Math.ceil(vh / l) + 1), html = T2.join("|") + "t" + n.join();
-    if (html !== PT.html) { PT.html = html; el.innerHTML = T2.map((t, i) => `<div class="run turn">${`<div>${esc(t)}</div>`.repeat(n[i])}</div>`).join(""); PT.runs = [0, 1].map(i => ({ el: el.children[i], at: PT.runs[i] ? PT.runs[i].at : 0 })); }
-    PT.runs.forEach((r, i) => { r.len = len[i]; r.el.style.fontSize = f + "px"; for (const d of r.el.children) { d.style.flex = "none"; d.style.width = len[i] + "px"; }
-      r.put = i ? y => `translate3d(${M + cap + GAP + cap}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`; });
-  }
+  // Mach, then the word, stacked and climbing the screen: two letters to a line, or one once the type gets so wide
+  // that two would be thin strips. Every line runs out to the full width
+  const el = $("tall"), word = (S.word || "Mach").toUpperCase(), W = vw - 2 * M, high = CAP * 100 / w100("HH");
+  if (high < 0.17) PT.per = 1; else if (high > 0.2) PT.per = 2;
+  const L = [...linesOf("MACH", PT.per), ...(word === "MACH" ? [] : linesOf(word, PT.per))], most = (PT.per === 2 ? 1.6 : 1.15) * W * 100 / w100(PT.per === 2 ? "HH" : "H");
+  const f = L.map(t => Math.min(most, W * 100 / w100(t))), H = f.reduce((a, b) => a + b * CAP + GAP, 0), n = Math.ceil(vh / H) + 1, key = L.join("|") + "x" + n;
+  if (key !== PT.html) { PT.html = key; const one = L.map(t => `<div>${[...t].map(esc).join("")}</div>`).join(""); el.innerHTML = `<div class="run">${one.repeat(n)}</div>`; }
+  PT.len = H; [...el.firstChild.children].forEach((d, i) => { d.style.fontSize = f[i % L.length] + "px"; });
   drawTall(0);
 }
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // how far round each run is, as a share of its length, so it holds its place as it changes size
-  for (const r of PT.runs) { r.at = (r.at + v * dt / r.len) % 1; r.el.style.transform = r.put(r.at * r.len); } }
+function drawTall(dt) { if (!STILL && !S.paused) PT.at = (PT.at + 26 * speedFor(D.wdth) * dt / PT.len) % 1;
+  if ($("tall").firstChild) $("tall").firstChild.style.transform = `translate3d(${M}px,${(M - PT.at * PT.len).toFixed(2)}px,0)`; }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
@@ -516,11 +505,11 @@ function tick(t) {
 }
 
 // the specimen below the scroller
-const NARROW = document.documentElement.clientWidth < 700; // a phone gets three letters to a line, so they stay big
-const UPPER_LINES = NARROW ? ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"] : ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
-const FIG_LINES = NARROW ? ["012", "345", "678", "9"] : ["01234", "56789"];
+const isNarrow = () => document.documentElement.clientWidth < 700; // a phone gets three letters to a line, so they stay big
+const upperLines = () => isNarrow() ? ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"] : ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY", "Z"];
+const figLines = () => isNarrow() ? ["012", "345", "678", "9"] : ["01234", "56789"];
 // punctuation in families; a line of narrow marks never grows past the size of a line of five letters
-const PUNCT_LINES = NARROW ? ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-", "–—_", "()[]", "{}/\\|", "@#", "$%&", "*+=", "<>^~", "°·•×", "£€"] : ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
+const punctLines = () => isNarrow() ? ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-", "–—_", "()[]", "{}/\\|", "@#", "$%&", "*+=", "<>^~", "°·•×", "£€"] : ["!?¡¿", ".,:;…", "'\"‘’“”", "«»-–—_", "()[]{}", "/\\|@#", "$%&*+", "=<>^~", "°·•×£€"];
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", FIGS = "0123456789", PUNCT = "!?¡¿.,:;…'\"‘’“”«»-–—_()[]{}/\\|@#$%&*+=<>^~°·•×£€";
 const ALL = [...(UPPER + FIGS + PUNCT)];
 const esc = c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c;
@@ -568,10 +557,13 @@ function columns(el, chars, n, pad = 0) {
 function fitLine(el, base) { // one line that never runs past the edge, shrinking smoothly as it widens
   const W = el.parentElement.clientWidth, w = textWidth(el.textContent, base); el.style.fontSize = (w > W ? base * W / w : base) + "px";
 }
+let linesFor = null; // turning a phone round changes how many letters go on a line
+function specLines() { if (linesFor === isNarrow()) return; linesFor = isNarrow();
+  for (const [id, lines] of [["upper", upperLines()], ["figs", figLines()], ["punct", punctLines()]]) $(id).innerHTML = lines.map(t => `<div>${esc(t)}</div>`).join(""); }
 function specimen() {
   if (!built) {
     built = true;
-    for (const [id, lines] of [["upper", UPPER_LINES], ["figs", FIG_LINES], ["punct", PUNCT_LINES]]) $(id).innerHTML = lines.map(t => `<div>${esc(t)}</div>`).join("");
+    specLines();
     $("grid").innerHTML = ALL.map(c => `<div title="U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}">${esc(c)}<span>${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}</span><span class="ch">${esc(c)}</span></div>`).join("");
     $("count").textContent = ALL.length + " characters";
     $("pairs").innerHTML = PAIRS.map(p => `<div><span>${esc(p)}</span><i>${esc(p)}</i><i class="kv" data-p="${esc(p)}"></i></div>`).join("");
@@ -673,7 +665,7 @@ function layoutUse() {
 }
 function layoutSpec() {
   const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10, narrow = n === 3;
-  fitSame($("upper")); fitSame($("figs"));
+  specLines(); fitSame($("upper")); fitSame($("figs"));
   fitSame($("punct")); // punctuation too: one size, its longest line at the full width
   layoutKerning(narrow ? 2 : n, gut); layoutConstruct(n);
   const fs = columns($("grid"), ALL, narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
