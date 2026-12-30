@@ -8,7 +8,7 @@
    and iOS still lets you pinch to zoom. Android doesn't zoom on tap, and there the same setting would block
    pinching, so it is only added on iPhones and iPads. */
 if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
-  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1";
+  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1", document.documentElement.style.setProperty("--scr", Math.max(screen.width, screen.height) + "px");
 </script>
 <title>Mach, a variable typeface by Arecibo.Studio</title>
 <meta name="description" content="Mach is a variable typeface drawn on a grid. Type a word and stretch it with three sliders: weight, width and horizontal weight.">
@@ -21,10 +21,11 @@ if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacInt
 <link rel="icon" id="favicon" href="data:,">
 <style>
 @font-face{font-family:Mach;src:url(Mach.woff?v=21p) format("woff");font-display:block}
-:root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9}
+:root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9;--bg0:#2a2a2a}
+html{background-color:var(--bg0)} /* a plain colour as well: Safari takes it for the areas round the page (behind the clock, past the ends) */
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;overflow-x:hidden;background:var(--g);color:var(--ink);font:var(--small)}
+body{margin:0;overflow-x:hidden;background:var(--g) var(--bg0);color:var(--ink);font:var(--small)}
 :root{--small:500 8.125px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
 /* all secondary text on the site is set the same way */
 .sl,.wd,#msg,#loading,#spec .lab,#spec .lab small,#spec .meta,.kcopy,#kOn,.kp>div i,.kcomp b,#grid div span,#spec footer,#spec button.up{font:var(--small);opacity:1;font-variant-numeric:tabular-nums}
@@ -135,11 +136,14 @@ html.side{--rail:44px;--railNow:44px}
 html.side.open{--railNow:104px}
 /* full height: the strip's background and the top of the page reach the tallest the screen gets (behind Safari's address bar),
    while what's on the strip follows the height you can see, so Settings stays just above the address bar */
-html.side #hero{height:100vh;height:100lvh}
+html.side #hero{height:100vh;height:calc(max(100lvh,var(--scr,0px)) + var(--nudge,0px))} /* --scr: the whole iPhone screen, so the letters run on behind the address bar to the very bottom */
 html.side #lb::before{bottom:auto;height:100vh;height:100lvh}
 html.side body{padding-right:var(--rail)}
 html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
-html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;box-shadow:-1px 0 0 color-mix(in srgb,var(--ink) 25%,transparent);z-index:31}
+html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:var(--g) 100% 0/100vw 100% no-repeat;z-index:31}
+/* the strip's line belongs to the page, not the screen: an iPhone cuts anything fixed off at its address bar and clock, but the page runs behind them */
+html.side body{position:relative}
+html.side body::after{content:"";position:absolute;top:0;bottom:0;right:var(--railNow);width:1px;background:color-mix(in srgb,var(--ink) 25%,transparent);z-index:31;pointer-events:none}
 html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -341,7 +345,7 @@ function colourTargets() {
 }
 function paintColours() {
   const [b0, b1, b2, t0, t1, t2, ink] = D.c.map(n2g), r = document.documentElement.style;
-  r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1);
+  r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1); // --bg0 also colours the areas round the page
   r.setProperty("--tc", t1); // the type: one flat colour, no gradient
 }
 const fvOf = () => `"wght" ${D.wght.toFixed(1)}, "wdth" ${D.wdth.toFixed(2)}, "YOPQ" ${D.yopq.toFixed(2)}`;
@@ -757,7 +761,7 @@ let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
 $("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings"; if (open) requestAnimationFrame(placeTick);
   document.documentElement.style.setProperty("--barH", barSize() + "px"); if (document.documentElement.classList.contains("side")) { geo(); window.__lbFit?.(); } else if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
-$("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: 0, behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
+$("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: topY(), behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
 // turned on its side, a slider follows the finger down the screen: touch anywhere along it, not only on the dot
 for (const l of document.querySelectorAll(".sl")) { const i = l.querySelector("input"); let id = null;
@@ -765,13 +769,23 @@ for (const l of document.querySelectorAll(".sl")) { const i = l.querySelector("i
   l.addEventListener("pointerdown", e => { if (!document.documentElement.classList.contains("side")) return; e.preventDefault(); id = e.pointerId; l.setPointerCapture(id); set(e); });
   l.addEventListener("pointermove", e => { if (e.pointerId === id) set(e); });
   for (const t of ["pointerup", "pointercancel"]) l.addEventListener(t, e => { if (e.pointerId !== id) return; id = null; i.dispatchEvent(new Event("change", { bubbles: true })); }); }
+// an iPhone starts a page under the clock and only lets it run behind once it's scrolled. So on an upright iPhone the page
+// rests scrolled down by about the height of that band (the letters at the top are that much taller), and settles back there
+const NUDGE = 62, IPHONE = !!document.documentElement.style.getPropertyValue("--scr");
+const topY = () => IPHONE && document.documentElement.classList.contains("side") ? NUDGE : 0;
+if (IPHONE) { document.documentElement.style.setProperty("--nudge", NUDGE + "px"); let touching = false, t = 0;
+  const settle = smooth => { if (!touching && scrollY < topY()) scrollTo({ top: topY(), behavior: smooth ? "smooth" : "instant" }); }, later = () => { clearTimeout(t); t = setTimeout(() => settle(true), 180); };
+  addEventListener("touchstart", () => { touching = true; }, { passive: true });
+  for (const k of ["touchend", "touchcancel"]) addEventListener(k, e => { touching = e.touches.length > 0; later(); }, { passive: true });
+  addEventListener("scroll", later, { passive: true });
+  requestAnimationFrame(() => settle(false)); addEventListener("load", () => settle(false)); addEventListener("pageshow", () => settle(false)); }
 function stuck() {
   const on = document.documentElement.classList.contains("side") ? scrollY > innerHeight / 2 : $("bar").getBoundingClientRect().top <= 0.5 && scrollY > 4, b = $("down");
   $("bar").classList.toggle("stuck", on);
   b.title = b.ariaLabel = on ? "Back to the top" : "See the whole alphabet";
 }
 let stuckOn = null; addEventListener("scroll", () => { if (stuckOn === null) stuckOn = requestAnimationFrame(() => { stuckOn = null; stuck(); }); }, { passive: true }); // once a frame at most
-$("up").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+$("up").addEventListener("click", () => scrollTo({ top: topY(), behavior: "smooth" }));
 // skip the scroller's work while it is scrolled out of view
 let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe($("hero"));
 
