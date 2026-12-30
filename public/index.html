@@ -21,7 +21,7 @@ if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacInt
 <link rel="icon" id="favicon" href="data:,">
 <style>
 @font-face{font-family:Mach;src:url(Mach.woff2?v=22) format("woff2");font-display:block}
-:root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9;--bg0:#2a2a2a}
+:root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9;--bg0:#2a2a2a;--yellow:#ffd60a;--grid:#ffd60a}
 html{overflow-anchor:none;background-color:var(--bg0)} /* a plain colour as well: Safari takes it for the areas round the page (behind the clock, past the ends) */
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -65,7 +65,7 @@ html.phone #stage{display:none}
 html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
 /* on a phone the sliders and the word box fold away behind one small button, so the bar that stays at the top is a single slim line */
 html:not(.phone) #dots #tools{display:none}
-html.phone #tools{display:block;width:auto!important;height:28px!important;margin-right:auto;padding:0 12px!important;border:1.5px solid var(--ink)!important;border-radius:14px!important;font:var(--small);color:var(--ink)}
+html.phone #tools{display:block;width:auto!important;height:28px!important;margin-right:auto;padding:0 12px!important;border:0!important;border-radius:14px!important;font:var(--small);background:var(--yellow)!important;color:#111}
 html.phone:not(.open):not(.railing) #sliders{display:none}
 html.phone #dots{flex:1 0 100%;margin-left:0;align-items:center}
 html.phone #bar{padding:8px 10px}
@@ -191,9 +191,9 @@ html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw
 #cgPick button[aria-pressed="true"]{opacity:1;border-color:var(--ink)}
 #cgPick button:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
 .cg svg{display:block;width:100%;height:auto;overflow:visible}
-.cg .gp{fill:none;stroke:#ff3b30;stroke-opacity:.75;stroke-width:1;vector-effect:non-scaling-stroke}
+.cg .gp{fill:none;stroke:var(--grid);stroke-opacity:.75;stroke-width:1;vector-effect:non-scaling-stroke}
 /* the doubled grid: the same grid moved right (and/or up) by a stroke plus the gap, where a character has double lines */
-.cg .gp2 path{fill:none;stroke:#ff3b30;stroke-opacity:.45;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.cg .gp2 path{fill:none;stroke:var(--grid);stroke-opacity:.45;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .cg path{fill:var(--ink)}
 #kOn{margin-left:auto;background:none;border:0;padding:0 0 1px;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--ink)}
 #kerning .lab{width:100%}
@@ -268,7 +268,7 @@ html.phone #grid div span{font-size:9px} /* four to a row leaves little room */
     <div class="kcomp gt"><div><b>Off</b><span id="kOffW"></span></div><div><b>On</b><span id="kOnW"></span></div></div>
   </div>
   <div class="row" id="construct"><div class="lab">Grid<small>how every letter is built</small></div>
-    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The red shapes are every piece the grid allows at the current settings, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it. Pick a character below to see it on its grid.</p>
+    <p class="kcopy">Every Mach character is cut from one grid: six columns, four rows of horizontals and the diagonals between them. The yellow shapes are every piece the grid allows at the current settings, and each character switches on just a few of them. Move the sliders and the grid itself stretches and thickens, so every character changes with it. Pick a character below to see it on its grid.</p>
     <div class="cg" id="cgOne"></div>
     <div id="cgPick" role="group" aria-label="Pick a character to see on its grid"></div>
   </div>
@@ -349,7 +349,8 @@ function colourTargets() {
 }
 function paintColours() {
   const [b0, b1, b2, t0, t1, t2, ink] = D.c.map(n2g), r = document.documentElement.style;
-  r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1); // --bg0 also colours the areas round the page
+  r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1); r.setProperty("--grid", contrast("#ffd60a", b1) > 1.7 ? "#ffd60a" : "#a87f00"); // a deeper yellow for the grid on pale pages, where the bright one would vanish
+  // --bg0 also colours the areas round the page
   r.setProperty("--tc", t1); // the type: one flat colour, no gradient
 }
 const fvOf = () => `"wght" ${D.wght.toFixed(1)}, "wdth" ${D.wdth.toFixed(2)}, "YOPQ" ${D.yopq.toFixed(2)}, "DIAG" ${D.diag.toFixed(1)}`;
