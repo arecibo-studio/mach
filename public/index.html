@@ -56,6 +56,11 @@ html.phone #stage{display:none}
 /* on a phone the three sliders sit one above the other */
 html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
 html.phone .sl{max-width:none;min-width:0}
+/* the word to type goes above the sliders, and the sliders are big enough for a finger */
+html.phone .wd{order:-1;min-height:34px} /* room for its underline above the first slider */
+html.phone .sl input{height:36px}
+html.phone .sl input::-webkit-slider-thumb{width:18px;height:18px;margin-top:-8.25px}
+html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 #tall .run{position:absolute;left:0;top:0;display:flex;white-space:pre;transform-origin:0 0;will-change:transform}
 #tall .run div{flex:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center}
@@ -315,7 +320,8 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
   if (PHONE && !isTall()) { vh = M + CAP * fN + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; } // no scroller on a phone: the word sits right under Mach
   if (isTall() && !TURNED) { // Mach, the scroller at a height that never changes with the word, then the word under it: the page grows instead
     const capN = CAP * (vw - 2 * M) * 100 / w100("MACH");
-    PT.cap = Math.max(20, PT.screen - barH - 2 * M - GAP - capN); PT.top = M + capN + GAP; // the scroller ends just above the sliders on the first screen, whatever the word
+    // the scroller leaves room on the first screen for a word about as tall as Mach under it, above the sliders; its height never changes with the word
+    PT.cap = Math.max(20, PT.screen - barH - 2 * M - 2 * GAP - 2 * capN); PT.top = M + capN + GAP;
     vh = PT.top + PT.cap + GAP + CAP * fW + M; $("hero").style.height = vh + "px"; }
   const top = M + CAP * fN + GAP, wTop = vh - M - CAP * fW, bottom = Math.min(vh - wTop + GAP, vh - top - CAP * fN);
   $("wordRow").style.top = (wTop - (ASC - CAP) * fW) + "px"; $("wordRow").style.height = fW + "px";
