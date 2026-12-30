@@ -118,7 +118,6 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 .sl input::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:var(--ink);border:0}
 .sl input:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
 #dots{display:flex;gap:0;align-self:flex-end;margin-bottom:-2px}
-#ver{font:var(--small);color:var(--ink);align-self:center;margin-right:8px;opacity:.75}
 #dots button{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%}
 #dots i{width:8px;height:8px;border-radius:50%;display:block}
 #dots button:active i{transform:scale(.85)}
@@ -130,7 +129,6 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #down svg path{vector-effect:non-scaling-stroke}
 #barIn{display:contents}#mk{display:none}
-html.phone #dots #rGrad,html.phone #ver{display:none} /* no gradients on a phone */
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
    opens a second line beside it, with the word and the three sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
@@ -160,8 +158,6 @@ html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw
   <div id="dots" role="group" aria-label="Background">
     <span id="mk" aria-hidden="true">Mach</span>
     <button type="button" id="tools" aria-expanded="false" aria-controls="sliders">Settings</button>
-    <span id="ver" title="Which version of the page you're getting"></span>
-    <button type="button" id="rGrad" title="Random gradient" aria-label="Random gradient"><i id="iGrad"></i></button>
     <button type="button" id="rBlock" title="Random block colour" aria-label="Random block colour"><i id="iBlock"></i></button>
     <button type="button" id="down" title="See the whole alphabet" aria-label="See the whole alphabet"><svg viewBox="0 0 14 14"><path d="M7 1.5v10M2.5 7.5 7 12l4.5-4.5"/></svg></button>
   </div>
@@ -279,7 +275,7 @@ html.lbOpen #bar{z-index:31} /* the bar stays on top, and the lightbox centres i
     <p class="kcopy">Mach is drawn by Graham Anderson, an independent creative director in Edinburgh. See more at <a href="https://arecibo.studio">arecibo.studio</a></p></div>
   <div class="row"><div class="lab">Get Mach<small>licences</small></div>
     <p class="kcopy">Mach isn’t on sale yet. To use it in a project, or to hear when it’s out, email <a href="mailto:hello@arecibo.studio?subject=Mach">hello@arecibo.studio</a></p></div>
-  <footer><span>Mach Rounded Variable · font 21<span id="verF"></span></span><button type="button" class="up" id="up">Back to the top</button></footer>
+  <footer><span>Mach Rounded Variable · font 21</span><button type="button" class="up" id="up">Back to the top</button></footer>
 </section>
 
 <script src="engine.js?v=21"></script>
@@ -297,13 +293,6 @@ const inkFor = stops => ["#000000", "#ffffff"].map(c => [c, Math.min(...stops.ma
 // duotone greys: the page and the type each get their own random grey, from charcoal (#1c1c1c) to snowy white (#f8f8f8)
 const grey = l => { const v = Math.round(28 + l * (248 - 28)).toString(16).padStart(2, "0"); return `#${v}${v}${v}`; };
 const inkGrey = () => grey(Math.random()); // fully random, any grey at all, even close to the page
-// three-point gradients: page and type each run through three greys, start, middle and end
-function randomGradient() {
-  const base = Math.random(), page = [0, 1, 2].map(() => Math.min(1, Math.max(0, base + rnd(-0.3, 0.3))));
-  // the type mirrors the page (light where the page is dark) and is pushed further apart, so its gradient shows
-  const t = page.map(v => Math.min(1, Math.max(0, 1 - v + rnd(-0.2, 0.2))));
-  return { s: page.map(grey), ink: grey((t[0] + t[1] + t[2]) / 3), t: t.map(grey) };
-}
 function randomBlock() { const bg = grey(Math.random()); return { s: [bg, bg, bg], ink: inkGrey([bg]) }; }
 const START = { s: ["#2a2a2a", "#2a2a2a"], ink: "#d9d9d9" };
 const CAP = 459 / 656, NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
@@ -321,9 +310,8 @@ const svg = $("stage"), segs = $("segs");
 // graphics chip, so it is only redrawn every two screens of travel. Its gradient then travels with the words,
 // reflected so it has no seams. Add ?phone=1 or ?phone=0 to the address to force either way
 const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
-if (PHONE) { document.documentElement.classList.add("phone");
-  const b = S.bg; if (b && b.s && new Set(b.s).size > 1 || b && b.t) { const m = b.s[Math.floor(b.s.length / 2)]; S.bg = { s: [m, m, m], ink: b.ink }; } } // a gradient saved from before becomes one flat colour
-$("ver").textContent = PHONE ? "" : "Desktop"; $("verF").textContent = PHONE ? "" : " · desktop version";
+if (PHONE) document.documentElement.classList.add("phone");
+{ const b = S.bg; if (b && b.s && new Set(b.s).size > 1 || b && b.t) { const m = b.s[Math.floor(b.s.length / 2)]; S.bg = { s: [m, m, m], ink: b.ink }; } } // a gradient saved from before becomes one flat colour
 const barSize = () => document.documentElement.classList.contains("side") ? 0 : $("bar").offsetHeight; // down the side it takes no height
 let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
 
@@ -346,7 +334,6 @@ function colourTargets() {
   const s3 = three(p.s), t3 = Array.isArray(p.t) && p.t.length >= 2 ? three(p.t) : [p.ink, p.ink, p.ink];
   T.c = [...s3.map(g2n), ...t3.map(g2n), g2n(p.ink)];
   $("iBlock").style.background = inkFor(s3);
-  $("iGrad").style.background = "linear-gradient(90deg, #ffffff, #9a9a9a)";
 }
 function paintColours() {
   const [b0, b1, b2, t0, t1, t2, ink] = D.c.map(n2g), r = document.documentElement.style;
@@ -788,7 +775,6 @@ let heroOn = true; new IntersectionObserver(es => { heroOn = es[0].isIntersectin
 const sliders = [["wght", "oW"], ["wdth", "oD"], ["yopq", "oH"]];
 for (const [id, o] of sliders) $(id).addEventListener("input", () => { S[id] = +$(id).value; $(o).textContent = S[id]; keep(); });
 function syncUI() { for (const [id, o] of sliders) { $(id).value = S[id]; $(o).textContent = S[id]; } }
-$("rGrad").addEventListener("click", () => { S.bg = randomGradient(); colourTargets(); keep(); });
 $("rBlock").addEventListener("click", () => { S.bg = randomBlock(); colourTargets(); keep(); });
 
 // your own word: typed in the box by the sliders; it changes a moment after you stop typing, or straight away on Enter
