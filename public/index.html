@@ -586,9 +586,9 @@ const swapWord = setWord;
 const HOLD = "#spec .lines>div,#pairs>div,.kcomp>div,#grid>div,#cgOne,#cgPick,#spec .lab,#spec .kcopy,#spec .meta,.poster,#spec footer";
 const pin = { el: null, f: 0, y: 0, w: S.word, top: 0, full: false };
 // hand: a finger or mouse button down, and when the page was last scrolled
-const hand = { down: false, at: -1e9 };
-addEventListener("pointerdown", () => { hand.down = true; }, { passive: true, capture: true });
-for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { hand.down = false; }, { passive: true, capture: true });
+const hand = { down: false, slider: false, at: -1e9 };
+addEventListener("pointerdown", e => { hand.down = true; hand.slider = !!e.target.closest?.(".sl"); }, { passive: true, capture: true });
+for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { hand.down = hand.slider = false; }, { passive: true, capture: true });
 for (const k of ["scroll", "wheel", "touchmove"]) addEventListener(k, e => { if (k !== "touchmove" || !e.target.closest?.("#bar")) hand.at = performance.now(); }, { passive: true, capture: true });
 const pinY = () => { const b = pin.el.getBoundingClientRect(); return b.top + pin.f * b.height; };
 const slide = v => { pin.top = v; $("spec").style.top = v ? v.toFixed(3) + "px" : ""; };
@@ -636,7 +636,7 @@ function railStep() {
 }
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-  pinStart(); railStep(); ease(Math.min(dt, 1 / 30)); lbGlideStep(); lbRepaint(); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
+  pinStart(); railStep(); ease(Math.min(dt, 1 / 30)); lbGlideStep(dt); lbRepaint(); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
   if (heroOn && isTall()) drawTall(dt);
   if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
@@ -956,7 +956,7 @@ const loupe = $("loupe"); let lspan = loupe.firstElementChild, lcur = "";
 function onGrid(el, c) {
   const spec = specOf(c); let pad = 0;
   if (spec && E && /\bprop\b/.test(spec)) { try { pad = E.glyphPath(spec, cParams()).shift || 0; } catch (e) {} }
-  el.style.width = (w100("H") / 100) + "em"; el.style.paddingLeft = (pad / 656) + "em"; el.style.boxSizing = "border-box"; el.style.textAlign = "left";
+  el.style.width = (textWidth("H", 100) / 100) + "em"; el.style.paddingLeft = (pad / 656) + "em"; el.style.boxSizing = "border-box"; el.style.textAlign = "left";
 }
 function loupeChar(c) {
   if (lcur === c) return; lcur = c;
@@ -987,7 +987,7 @@ addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true }
 // the lightbox (touch only; a mouse gets the loupe above). It opens from the tapped cell, a sideways swipe slides to
 // the next or previous character (wrapping round), and a tap outside, a swipe down, Close or Escape puts it away
 const lb = $("lb"), lbBox = $("lbBox"); let lbI = 0, lbCur = lbBox.querySelector(".gl"), gridTouch = false;
-const lbSize = () => Math.min(0.62 * lbBox.offsetWidth / CAP, 100 * 0.72 * lbBox.offsetWidth / widest(ALL, 100)) + "px";
+const lbSize = () => Math.min(0.62 * lbBox.offsetWidth / CAP, 100 * 0.72 * lbBox.offsetWidth / widest(HOTCH, 100)) + "px";
 function lbFill(el, i) { el.textContent = ALL[i]; el.style.fontSize = lbSize(); onGrid(el, ALL[i]); }
 function lbLabels() { const c = ALL[lbI]; $("lbCode").textContent = c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
   $("lbChar").textContent = c; $("lbN").textContent = `${lbI + 1} / ${ALL.length}`; }
@@ -999,20 +999,23 @@ function lbOpen(i, cell) {
   lbBox.style.transformOrigin = `${r.left + r.width / 2 - (b.left + b.width / 2 - w / 2)}px ${r.top + r.height / 2 - (b.top + b.height / 2 - w / 2)}px`;
   void lb.offsetWidth; lb.classList.add("on"); $("lbX").focus({ preventScroll: true });
 }
-// refit the letter to the square. Once the sliders stop it glides to its new size and place; while the panel moves it just keeps up
-const lbGlide = { el: null, t0: 0, from: null, to: null };
+// refit the letter to the square. While a slider is held the letter stretches freely; the moment it's let go the letter eases to
+// the size and place that fit, following along while its shape is still settling. While the panel moves it just keeps up
+const lbGlide = { on: false, t0: 0 };
 const lbPut = (e, v) => { e.style.fontSize = v[0] + "px"; e.style.width = v[1] + "em"; e.style.paddingLeft = v[2] + "em"; };
 const lbGet = e => [parseFloat(e.style.fontSize), parseFloat(e.style.width), parseFloat(e.style.paddingLeft) || 0];
-window.__lbFit = glide => { if (lb.hidden) return; const e = lbCur, from = lbGet(e); lbFill(e, lbI); lbGlide.el = null;
-  const to = lbGet(e); if (!glide || STILL || !(from[0] > 0) || from.every((v, i) => Math.abs(v - to[i]) < 0.001)) return;
-  Object.assign(lbGlide, { el: e, t0: performance.now(), from, to }); lbPut(e, from); };
+window.__lbFit = glide => { if (lb.hidden) return; if (glide) lbGlide.on = true; else { lbFill(lbCur, lbI); lbGlide.on = false; } };
 // Safari doesn't always wipe a letter's old edges when it changes shape or size, and leaves slivers behind. Shifting an unseen
 // background on the square makes it repaint the whole thing, on every frame something moves and just after
 let lbWipe = 0, lbFlip = 0;
-function lbRepaint() { if (lb.hidden) return; const now = performance.now(); if (lbGlide.el || rail.on || D._root !== D._applied || V.wght || V.wdth || V.yopq || V.diag) lbWipe = now + 400; if (now > lbWipe) return;
+function lbRepaint() { if (lb.hidden) return; const now = performance.now(); if (lbGlide.on || rail.on || D._root !== D._applied || V.wght || V.wdth || V.yopq || V.diag) lbWipe = now + 400; if (now > lbWipe) return;
   lbFlip ^= 1; lbBox.style.background = `linear-gradient(transparent,transparent) ${lbFlip}px 0/${100 + lbFlip}% 100% var(--ink)`; }
-function lbGlideStep() { const g = lbGlide; if (!g.el) return; if (g.el !== lbCur || lb.hidden) { g.el = null; return; } // swiped on or closed
-  const x = Math.min(1, (performance.now() - g.t0) / 450), k = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; lbPut(g.el, g.from.map((v, i) => v + (g.to[i] - v) * k)); if (x === 1) g.el = null; }
+function lbGlideStep(dt) { const g = lbGlide; if (lb.hidden) { g.on = false; return; }
+  const moving = D._root !== D._applied || ["wght", "wdth", "yopq", "diag"].some(k => D[k] !== S[k]); if (moving && !rail.on) g.on = true;
+  if (!g.on) return; if (hand.slider) { g.t0 = 0; return; } const now = performance.now(); g.t0 ||= now;
+  const e = lbCur, v = lbGet(e); lbFill(e, lbI); const to = lbGet(e); // where it fits, for the shape it has this instant
+  if (STILL || (!moving && Math.abs(v[0] - to[0]) < 0.15 && Math.abs(v[1] - to[1]) + Math.abs(v[2] - to[2]) < 0.002)) { if (!moving) { g.on = false; g.t0 = 0; } return; }
+  const k = 1 - Math.exp(-dt / 0.1 * Math.min(1, (now - g.t0) / 160)); lbPut(e, v.map((a, i) => a + (to[i] - a) * k)); } // sets off gently, lands gently
 function lbClose() { lb.classList.remove("on"); document.documentElement.classList.remove("lbOpen"); lb.style.removeProperty("--fv");
   lbBox.style.transition = ""; lbBox.style.transform = "";
   setTimeout(() => { if (!lb.classList.contains("on")) lb.hidden = true; }, 400); }
