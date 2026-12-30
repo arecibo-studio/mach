@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* An iPhone zooms the page in when you tap a text box set under 16px. A maximum scale of 1 stops that,
+   and iOS still lets you pinch to zoom. Android doesn't zoom on tap, and there the same setting would block
+   pinching, so it is only added on iPhones and iPads. */
+if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1";
+</script>
 <title>Mach, a variable typeface by Arecibo.Studio</title>
 <meta name="description" content="Mach is a variable typeface drawn on a grid. Type a word and stretch it with three sliders: weight, width and horizontal weight.">
 <link rel="canonical" href="https://mach.arecibo.studio/">
@@ -95,8 +102,6 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 .wd:focus-within #tick{display:none}
 @keyframes blink{50%{opacity:0}}
 #msg{width:100%;height:auto;line-height:1.2;color:var(--ink);background:transparent;border:0;border-radius:0;padding:0 1px;outline:none}
-/* a phone zooms the page in on any text box under 16px; the box is set at 16px and drawn at half size, so it looks the same and doesn't zoom */
-html.phone #msg{font-size:16px;transform:scale(.5078);transform-origin:0 50%;width:196.92%;margin:-4.73px 0;padding:0 1.97px}
 /* the word's line runs level with the slider lines: label row + gap + half the slider height */
 .wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
 
