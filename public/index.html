@@ -319,15 +319,17 @@ function placeHero() { // Mach, the word and the scroller from the sizes shown n
 }
 // ---------- an upright phone ----------
 const UPRIGHT = matchMedia("(orientation: portrait) and (max-width: 699px)"), isTall = () => PHONE && UPRIGHT.matches;
-const PT = { html: "", runs: [] };
+const PT = { html: "", runs: [] }, TURNED = /[?&]turn=1/.test(location.search);
 function layoutTall() {
-  // two columns on their sides, each half the screen wide: Mach running up the left, the word running down the right
-  const el = $("tall"), words = ["MACH", (S.word || "Mach").toUpperCase()], cap = (vw - 2 * M - GAP) / 2, f = cap / CAP;
-  const len = words.map(t => Math.max(1, w100(t) * f / 100)), n = len.map(l => Math.ceil(vh / l) + 1), key = words.join("|") + "|" + n.join();
+  // two rows, each half the screen high: Mach running left along the top, the word running right along the bottom.
+  // ?turn=1 shows the earlier version instead: two columns on their sides, Mach running up the left, the word down the right
+  const el = $("tall"), words = ["MACH", (S.word || "Mach").toUpperCase()], cap = ((TURNED ? vw : vh) - 2 * M - GAP) / 2, f = cap / CAP;
+  const len = words.map(t => Math.max(1, Math.max(w100(t), w100("H")) * f / 100)), n = len.map(l => Math.ceil((TURNED ? vh : vw) / l) + 1), key = words.join("|") + "|" + n.join();
   if (key !== PT.html) { PT.html = key; el.innerHTML = words.map((t, i) => `<div class="run">${`<div>${[...t].map(esc).join("")}</div>`.repeat(n[i])}</div>`).join("");
     PT.runs = words.map((_, i) => ({ el: el.children[i], at: PT.runs[i] ? PT.runs[i].at : 0 })); }
   PT.runs.forEach((r, i) => { r.len = len[i]; r.el.style.fontSize = f + "px"; for (const d of r.el.children) d.style.width = len[i] + "px";
-    r.put = i ? y => `translate3d(${vw - M}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`; });
+    r.put = TURNED ? (i ? y => `translate3d(${vw - M}px,${(y - r.len).toFixed(2)}px,0) rotate(90deg)` : y => `translate3d(${M}px,${(vh + r.len - y).toFixed(2)}px,0) rotate(-90deg)`)
+      : (i ? x => `translate3d(${(x - r.len).toFixed(2)}px,${(M + cap + GAP).toFixed(2)}px,0)` : x => `translate3d(${(-x).toFixed(2)}px,${M}px,0)`); });
   drawTall(0);
 }
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
