@@ -130,7 +130,7 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #down svg path{vector-effect:non-scaling-stroke}
 #barIn{display:contents}#mk{display:none}
-html.phone #dots #rGrad{display:none} /* no gradients on a phone */
+html.phone #dots #rGrad,html.phone #ver{display:none} /* no gradients on a phone */
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
    opens a second line beside it, with the word and the three sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
@@ -323,7 +323,7 @@ const svg = $("stage"), segs = $("segs");
 const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
 if (PHONE) { document.documentElement.classList.add("phone");
   const b = S.bg; if (b && b.s && new Set(b.s).size > 1 || b && b.t) { const m = b.s[Math.floor(b.s.length / 2)]; S.bg = { s: [m, m, m], ink: b.ink }; } } // a gradient saved from before becomes one flat colour
-$("ver").textContent = PHONE ? "Phone" : "Desktop"; $("verF").textContent = PHONE ? " · phone version" : " · desktop version";
+$("ver").textContent = PHONE ? "" : "Desktop"; $("verF").textContent = PHONE ? "" : " · desktop version";
 const barSize = () => document.documentElement.classList.contains("side") ? 0 : $("bar").offsetHeight; // down the side it takes no height
 let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
 
