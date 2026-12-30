@@ -139,8 +139,7 @@ html.side.open{--railNow:104px}
 html.side #hero{height:100vh;height:calc(max(100lvh,var(--scr,0px)) + var(--nudge,0px))} /* --scr: the whole iPhone screen, so the letters run on behind the address bar to the very bottom */
 html.side #lb::before{bottom:auto;height:100vh;height:100lvh}
 #spec{position:relative}
-html.side body{padding-right:var(--rail)}
-html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
+html.side body{padding-right:var(--railNow)} /* the page makes room for the strip, open or closed */
 html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:none;z-index:31}
 /* the strip's background and line belong to the page, not the screen: an iPhone cuts anything fixed off at its address bar and clock, but the page runs behind them */
 html.side #bar.stuck{box-shadow:none}
@@ -592,10 +591,14 @@ function pinStart() {
   const word = pin.w !== S.word; pin.w = S.word;
   if (!specOn || !(word || D._root !== D._applied || ["wght", "wdth", "yopq"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
   if (pin.el?.isConnected && performance.now() - hand.at > 120) return; // holding. While you scroll it picks afresh every frame, so it follows you
-  pin.el = null; if ($("spec").getBoundingClientRect().top - pin.top > -40) return; // the top is still in view: things simply grow downwards from it
+  pinPick();
+}
+function pinPick() { // take hold of whatever is nearest the middle of the screen
+  pin.el = null; if (!specOn || $("spec").getBoundingClientRect().top - pin.top > -40) return false; // the top is still in view: things simply grow downwards from it
   const mid = innerHeight / 2; let best = Infinity, box;
   for (const row of rowsOn) for (const e of row.querySelectorAll(HOLD)) { const b = e.getBoundingClientRect(); if (!b.height) continue; const d = Math.max(b.top - mid, mid - b.bottom, 0); if (d < best) { best = d; pin.el = e; box = b; } }
   if (pin.el) { pin.f = Math.min(1, Math.max(0, (mid - box.top) / box.height)); pin.y = box.top + pin.f * box.height; }
+  return !!pin.el;
 }
 function pinEnd() {
   const full = pin.full; pin.full = false;
@@ -812,7 +815,7 @@ function liveSpec() {
 }
 function liveEnd() { for (const e of liveEls) { e.style.fontVariationSettings = e.style.fontSize = e.style.rowGap = ""; e.style.removeProperty("--gfs"); e.style.removeProperty("--cellH"); } liveEls.clear(); } // hand everything back to the full layout
 // what the specimen was last laid out for: the settings, the width and the word
-let specKey = "", useKey = ""; const specNow = () => D._applied + "|" + document.documentElement.clientWidth + "|" + S.word;
+let specKey = "", useKey = ""; const specNow = () => D._applied + "|" + $("spec").clientWidth + "|" + S.word;
 function layoutSpec() {
   specKey = specNow(); if (rowsOn.has($("use"))) useKey = specKey;
   const vw0 = document.documentElement.clientWidth, n = across(), gut = n === 3 ? 6 : 10, narrow = n === 3;
@@ -828,8 +831,8 @@ function layoutSpec() {
 }
 let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
-$("tools").addEventListener("click", () => { const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings"; if (open) requestAnimationFrame(placeTick);
-  document.documentElement.style.setProperty("--barH", barSize() + "px"); if (document.documentElement.classList.contains("side")) { geo(); window.__lbFit?.(); } else if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+$("tools").addEventListener("click", () => { const held = pinPick(); const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings"; if (open) requestAnimationFrame(placeTick);
+  document.documentElement.style.setProperty("--barH", barSize() + "px"); if (document.documentElement.classList.contains("side")) { geo(); if (specOn) { liveEnd(); layoutSpec(); } else specDirty = true; if (held) { pin.full = true; pinEnd(); } window.__lbFit?.(); } else if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 $("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: topY(), behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
 // turned on its side, a slider follows the finger down the screen: touch anywhere along it, not only on the dot
