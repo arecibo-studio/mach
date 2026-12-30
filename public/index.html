@@ -189,6 +189,20 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 /* the same small code and character as the cells, in the corners of the zoom box */
 #loupe b{position:absolute;bottom:8px;font:var(--small);font-variation-settings:normal;white-space:pre}
 #lCode{left:10px}#lChar{right:10px}
+/* on a phone, tapping the character set opens it in a lightbox: the cell zooms up to a big square, and a swipe moves letter to letter */
+#lb{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;isolation:isolate;touch-action:none;opacity:0;transition:opacity .3s}
+#lb[hidden]{display:none}
+#lb::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--g) 0 0/100% 100% no-repeat;opacity:.96} /* the page colour, which can be a gradient */
+#lb.on{opacity:1}
+html.lbOpen{overflow:hidden}
+#lbBox{position:relative;width:min(92vw,78vh);aspect-ratio:1;background:var(--ink);color:var(--bg0);display:grid;place-items:center;overflow:hidden;font-family:Mach,sans-serif;font-variation-settings:var(--fv);line-height:1;white-space:pre;transform:scale(.12);transition:transform .4s cubic-bezier(.65,0,.35,1)}
+#lb.on #lbBox{transform:scale(1)}
+#lbBox .gl{grid-area:1/1}
+#lbBox b,#lbN,#lbX{position:absolute;font:var(--small);font-variation-settings:normal;white-space:pre;color:inherit}
+#lbCode{left:10px;bottom:8px}#lbChar{right:10px;bottom:8px}#lbN{left:10px;top:8px}
+#lbX{right:2px;top:0;padding:8px 8px 12px 16px;background:none;border:0;cursor:pointer;outline:none}
+#lbX:focus-visible{text-decoration:underline}
+#lbHint{margin:0;font:var(--small);opacity:.55}
 #grid div{display:grid;place-items:center;height:var(--cellH,112px);position:relative;font-size:var(--gfs,52px)!important;border-right:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font:400 52px/1 Mach,sans-serif;font-variation-settings:var(--fv);overflow:hidden}
 #grid div span{position:absolute;left:6px;bottom:5px}
 #grid div span.ch{left:auto;right:6px}
@@ -227,6 +241,7 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
   </div>
   <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
   <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
+  <div id="lb" role="dialog" aria-modal="true" aria-label="Character" hidden><div id="lbBox"><span class="gl"></span><span id="lbN"></span><button id="lbX" type="button">Close</button><b id="lbCode"></b><b id="lbChar"></b></div><p id="lbHint">Swipe for the next one</p></div>
   <div class="row" id="use"><div class="lab">In use<small>type a word above to set your own</small></div>
     <div class="uses" aria-hidden="true">
       <div class="poster"><div class="stack" id="uWord"></div><p><span>Mach</span><span>arecibo.studio</span></p></div>
@@ -830,6 +845,57 @@ $("grid").addEventListener("pointermove", e => { if (e.pointerType === "touch") 
   if (!loupe.classList.contains("on")) { LP.x = LP.tx; LP.y = LP.ty; loupePlace(); loupe.classList.add("on"); } });
 $("grid").addEventListener("pointerleave", () => loupe.classList.remove("on"));
 addEventListener("scroll", () => loupe.classList.remove("on"), { passive: true });
+
+// the lightbox (touch only; a mouse gets the loupe above). It opens from the tapped cell, a sideways swipe slides to
+// the next or previous character (wrapping round), and a tap outside, a swipe down, Close or Escape puts it away
+const lb = $("lb"), lbBox = $("lbBox"); let lbI = 0, lbCur = lbBox.querySelector(".gl"), gridTouch = false;
+const lbSize = () => Math.min(0.62 * lbBox.offsetWidth / CAP, 100 * 0.72 * lbBox.offsetWidth / widest(ALL, 100)) + "px";
+function lbFill(el, i) { el.textContent = ALL[i]; el.style.fontSize = lbSize(); onGrid(el, ALL[i]); }
+function lbLabels() { const c = ALL[lbI]; $("lbCode").textContent = c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  $("lbChar").textContent = c; $("lbN").textContent = `${lbI + 1} / ${ALL.length}`; }
+function lbOpen(i, cell) {
+  lbI = i; lb.hidden = false; document.documentElement.classList.add("lbOpen");
+  lbBox.querySelectorAll(".gl").forEach(e => { if (e !== lbCur) e.remove(); });
+  lbCur.style.transition = "none"; lbCur.style.transform = ""; lbCur.style.opacity = 1; lbFill(lbCur, i); lbLabels();
+  const r = cell.getBoundingClientRect(), w = lbBox.offsetWidth, b = lbBox.getBoundingClientRect(); // b is mid-zoom, but its centre is right
+  lbBox.style.transformOrigin = `${r.left + r.width / 2 - (b.left + b.width / 2 - w / 2)}px ${r.top + r.height / 2 - (b.top + b.height / 2 - w / 2)}px`;
+  void lb.offsetWidth; lb.classList.add("on"); $("lbX").focus({ preventScroll: true });
+}
+function lbClose() { lb.classList.remove("on"); document.documentElement.classList.remove("lbOpen");
+  lbBox.style.transition = ""; lbBox.style.transform = "";
+  setTimeout(() => { if (!lb.classList.contains("on")) lb.hidden = true; }, 400); }
+function lbStep(d) {
+  const W = lbBox.offsetWidth, old = lbCur, ease = "cubic-bezier(.2,.6,.35,1)";
+  old.style.transition = `transform .3s ${ease}, opacity .3s`; old.style.transform = `translateX(${-d * W * 0.7}px)`; old.style.opacity = 0;
+  setTimeout(() => old.remove(), 350);
+  lbI = (lbI + d + ALL.length) % ALL.length;
+  const nu = document.createElement("span"); nu.className = "gl"; lbFill(nu, lbI);
+  nu.style.transform = `translateX(${d * W * 0.5}px)`; nu.style.opacity = 0; lbBox.insertBefore(nu, $("lbN"));
+  void nu.offsetWidth; nu.style.transition = `transform .35s ${ease}, opacity .35s`; nu.style.transform = ""; nu.style.opacity = 1;
+  lbCur = nu; lbLabels();
+}
+$("grid").addEventListener("pointerdown", e => { gridTouch = e.pointerType !== "mouse"; });
+$("grid").addEventListener("click", e => { if (!gridTouch) return; const cell = e.target.closest("#grid > div"); if (!cell) return;
+  const i = ALL.indexOf(cell.firstChild.textContent); if (i >= 0) lbOpen(i, cell); });
+$("lbX").addEventListener("click", lbClose);
+const SW = { id: null, x: 0, y: 0, t: 0, axis: "" };
+lb.addEventListener("pointerdown", e => { if (e.target.closest("#lbX")) return;
+  Object.assign(SW, { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), axis: "" }); });
+lb.addEventListener("pointermove", e => { if (e.pointerId !== SW.id) return; const dx = e.clientX - SW.x, dy = e.clientY - SW.y;
+  if (!SW.axis) { if (Math.hypot(dx, dy) < 8) return; SW.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; lbCur.style.transition = "none"; lbBox.style.transition = "none"; }
+  if (SW.axis === "x") { lbCur.style.transform = `translateX(${dx}px)`; lbCur.style.opacity = 1 - Math.min(0.6, Math.abs(dx) / lbBox.offsetWidth); }
+  else { const y = Math.max(0, dy); lbBox.style.transform = `translateY(${y}px) scale(${1 - y / 1600})`; } });
+function swipeEnd(e, cancel) { if (e.pointerId !== SW.id) return; SW.id = null;
+  const dx = e.clientX - SW.x, dy = e.clientY - SW.y, v = Math.abs(dx) / Math.max(1, performance.now() - SW.t), W = lbBox.offsetWidth;
+  if (!SW.axis) { if (!cancel && !e.target.closest("#lbBox")) lbClose(); return; } // a tap: outside the square closes
+  if (!cancel && SW.axis === "x" && (Math.abs(dx) > W * 0.18 || v > 0.5)) lbStep(dx < 0 ? 1 : -1);
+  else if (!cancel && SW.axis === "y" && dy > 90) lbClose();
+  else { lbCur.style.transition = "transform .25s, opacity .25s"; lbCur.style.transform = ""; lbCur.style.opacity = 1; }
+  lbBox.style.transition = ""; if (SW.axis === "x" || lb.classList.contains("on")) lbBox.style.transform = ""; }
+lb.addEventListener("pointerup", e => swipeEnd(e, false)); lb.addEventListener("pointercancel", e => swipeEnd(e, true));
+addEventListener("keydown", e => { if (lb.hidden) return;
+  if (e.key === "ArrowRight") lbStep(1); else if (e.key === "ArrowLeft") lbStep(-1); else if (e.key === "Escape") lbClose(); else return;
+  e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
 let sizeSeen = "";
 addEventListener("resize", () => { const k = $("hero").clientWidth + "x" + $("hero").clientHeight + "x" + document.documentElement.clientWidth; if (k === sizeSeen) return; sizeSeen = k; geo(); specDirty = true; specKey = ""; fill(); draw(); });
