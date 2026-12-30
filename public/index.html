@@ -130,6 +130,7 @@ html.phone .wd::after{top:28px}html.phone #tick{height:13px}
 #down svg{width:10px;height:10px;display:block;stroke:var(--ink);stroke-width:1.5px;fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #down svg path{vector-effect:non-scaling-stroke}
 #barIn{display:contents}#mk{display:none}
+html.phone #dots #rGrad{display:none} /* no gradients on a phone */
 /* an upright phone: the whole bar is turned on its side and runs down the right-hand edge. Closed it is one line; Settings
    opens a second line beside it, with the word and the three sliders end to end down the screen */
 html.side{--rail:44px;--railNow:44px}
@@ -142,8 +143,8 @@ html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 html.side .sl{touch-action:none;cursor:pointer}html.side .sl input{pointer-events:none}
 html.side .wd{min-height:0;align-content:start;padding-top:13px;align-self:start}html.side .wd::after{top:35px}
-/* Mach at the top of the strip, always at its regular settings so it stays the same size, and Settings at the bottom */
-html.side #mk{display:block;margin-right:auto;font:400 24px/28px Mach,sans-serif;font-kerning:normal;font-variation-settings:"wght" 400,"wdth" 100,"YOPQ" 15;white-space:pre;color:var(--ink)}
+/* Mach at the top of the strip, in the same small text as the rest, and Settings at the bottom */
+html.side #mk{display:block;margin-right:auto;font:var(--small);align-self:center;color:var(--ink)}
 html.side #tools{order:1;margin:0 0 0 8px}
 html.side #down svg{transform:rotate(-90deg)}html.side #bar.stuck #down svg{transform:rotate(90deg)} /* still points down, then up */
 html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw - var(--railNow)),85vh)}
@@ -320,7 +321,8 @@ const svg = $("stage"), segs = $("segs");
 // graphics chip, so it is only redrawn every two screens of travel. Its gradient then travels with the words,
 // reflected so it has no seams. Add ?phone=1 or ?phone=0 to the address to force either way
 const PHONE = /[?&]phone=1/.test(location.search) || (!/[?&]phone=0/.test(location.search) && matchMedia("(hover: none) and (pointer: coarse)").matches);
-if (PHONE) document.documentElement.classList.add("phone");
+if (PHONE) { document.documentElement.classList.add("phone");
+  const b = S.bg; if (b && b.s && new Set(b.s).size > 1 || b && b.t) { const m = b.s[Math.floor(b.s.length / 2)]; S.bg = { s: [m, m, m], ink: b.ink }; } } // a gradient saved from before becomes one flat colour
 $("ver").textContent = PHONE ? "Phone" : "Desktop"; $("verF").textContent = PHONE ? " · phone version" : " · desktop version";
 const barSize = () => document.documentElement.classList.contains("side") ? 0 : $("bar").offsetHeight; // down the side it takes no height
 let vw = 0, vh = 0, barH = 0, fs = 0, base = 0, gap = 0, list = [], last = 0, dragging = false;
