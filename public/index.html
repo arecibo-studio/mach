@@ -138,6 +138,7 @@ html.side.open{--railNow:104px}
    while what's on the strip follows the height you can see, so Settings stays just above the address bar */
 html.side #hero{height:100vh;height:calc(max(100lvh,var(--scr,0px)) + var(--nudge,0px))} /* --scr: the whole iPhone screen, so the letters run on behind the address bar to the very bottom */
 html.side #lb::before{bottom:auto;height:100vh;height:100lvh}
+#spec{position:relative}
 html.side body{padding-right:var(--rail)}
 html.side.open #hero{margin-right:calc(var(--railNow) - var(--rail))} /* the top makes room; further down the open strip just sits over the page */
 html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100lvh;width:var(--railNow);padding:0;display:block;overflow:hidden;background:none;z-index:31}
@@ -409,14 +410,10 @@ function applyType(all) { // the settings shown now, on whatever is on screen (e
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
   // once the sliders settle or when it comes back into view
   if (heroOn || all) { segs.style.fontVariationSettings = fv; for (const id of ["hero", "wordRow", "measHero"]) $(id).style.setProperty("--fv", fv); sizeTargets(); heroFv = fv; }
-  // on a phone the specimen under the sliders follows every fifth of a second while they move, the type at the top every frame
-  const rowsNow = !PHONE || all || performance.now() - rowT > 200;
-  if (specOn && rowsNow) { rowT = performance.now(); for (const r of rowsOn) r.style.setProperty("--fv", fv); if ([...rowsOn].some(r => r.id !== "construct")) $("meas").style.setProperty("--fv", fv); }
   if (!$("lb").hidden) $("lb").style.setProperty("--fv", fv); // the lightbox follows the sliders live while it is open
-  if (rowsNow && [...rowsOn].some(r => r.id !== "construct")) specDirty = true;
 }
-let heroFv = "", rowT = 0;
-let specDirty = true, specOn = false, specT = 0;
+let heroFv = "";
+let specDirty = true, specOn = false;
 // the text gradients run across the whole page width, lined up with the page whatever the block's own position
 function gradPos() { const r = document.documentElement; r.style.setProperty("--pw", r.clientWidth + "px");
   for (const e of document.querySelectorAll(".gt")) e.style.setProperty("--bx", -e.getBoundingClientRect().left + "px"); }
@@ -427,27 +424,27 @@ function geo() { // a jump, with no easing: used at the start and when the windo
   applyType(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero();
 }
 // one step of the easing, run every frame; returns whether anything is still moving
-let phoneOdd = false, heroLate = false, busyT = -1e9;
+let heroLate = false, busyT = -1e9;
 function ease(dt) {
   let typeMoving = false, sizeMoving = false, colMoving = false;
   for (const k of ["wght", "wdth", "yopq"]) typeMoving = spring(D, V, k, S[k], dt, 0.02) || typeMoving;
-  const skip = false; // every frame now that there's no scroller on a phone; the specimen is what's spaced out below
-  if ((typeMoving && !skip) || (!typeMoving && D._applied !== fvOf())) { applyType(!typeMoving); D._applied = fvOf(); }
-  if (heroFv !== D._applied && (heroOn || !typeMoving)) { applyType(true); placeHero(); } // the top catches up
-  // settled: everything else on the page (the specimen below, the loupe) takes the new settings in one go
-  if (!typeMoving && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root);
+  if (typeMoving || D._applied !== fvOf()) { applyType(false); D._applied = fvOf(); }
+  // quiet: the type has settled, no finger is on a slider and the page isn't being scrolled
+  const quiet = !typeMoving && !hand.down && performance.now() - hand.at > 250;
+  if (heroFv !== D._applied && (heroOn || quiet)) { applyType(true); placeHero(); } // the top catches up
+  // While anything moves only what's on screen follows, every frame (liveSpec). Once it's quiet the whole page takes the
+  // new settings in one go
+  if (quiet && D._root !== D._applied) { D._root = D._applied; document.documentElement.style.setProperty("--fv", D._root); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", D._root);
     for (const r of document.querySelectorAll("#spec > .row")) r.style.setProperty("--fv", D._root); specDirty = true; window.__lbFit?.(); }
   sizeMoving = spring(D, V, "fN", T.fN, dt, 0.01) | spring(D, V, "fW", T.fW, dt, 0.01);
   if (typeMoving || sizeMoving) busyT = performance.now();
-  if (sizeMoving || typeMoving) { if (!heroOn) heroLate = true; else if (!skip) placeHero(); else heroLate = true; }
+  if (sizeMoving || typeMoving) { if (!heroOn) heroLate = true; else placeHero(); }
   else if (heroLate) { heroLate = false; placeHero(); } // a skipped last frame still lands
-  if (heroLate && heroOn && !skip) { heroLate = false; placeHero(); } // scrolled back up mid-change
+  if (heroLate && heroOn) { heroLate = false; placeHero(); } // scrolled back up mid-change
   for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
   if (colMoving) paintColours();
-  // the specimen follows while it is on screen; while the sliders move on a phone it's laid out every fifth of a second
-  // rather than every frame, which is what made the type stutter there
-  const now = performance.now();
-  if (specDirty && specOn && (!PHONE || !typeMoving || now - specT > 200)) { layoutSpec(); specDirty = false; specT = now; }
+  if (specOn && D._root !== D._applied) liveSpec();
+  else if (specOn && specDirty) { liveEnd(); layoutSpec(); renderConstruct(); specDirty = false; pin.full = true; }
   if (cOn) renderConstruct(); // only redraws when the settings or the character have changed
 }
 const pxPerSec = () => speedFor(D.wdth) * vh * 0.25;
@@ -579,21 +576,35 @@ function restartScroller() { if (PHONE) return; for (const s of list) s.el.remov
 const swapWord = setWord;
 
 // While the settings change, whatever is in the middle of the screen stays where it is and the rest of the page grows or
-// shrinks above and below it. The thing nearest the middle is picked when a change starts and held until it settles
+// shrinks above and below it. The thing nearest the middle is picked when a change starts and held, to a fraction of a
+// pixel, by sliding the whole specimen (its "top"). The page itself is only scrolled once, when everything has settled:
+// scrolling it on every frame made it shake
 const HOLD = "#spec .lines>div,#pairs>div,.kcomp>div,#grid>div,#cgOne,#cgPick,#spec .lab,#spec .kcopy,#spec .meta,.poster,#spec footer";
-const pin = { el: null, f: 0, y: 0, t: 0, free: -1e9, w: S.word };
-const pinFree = e => { const t = e.type; if (t === "click" ? e.target.closest?.("#down,#up") : t === "keydown" ? /^(Page|Home|End|Arrow(Up|Down)| )/.test(e.key) && !e.target.closest?.("input") : t === "mousedown" ? e.target === document.documentElement : t === "wheel" || !e.target.closest?.("#bar")) pin.free = performance.now(); }; // scrolling by hand always wins
-for (const k of ["wheel", "touchmove", "click", "keydown", "mousedown"]) addEventListener(k, pinFree, { passive: true, capture: true });
+const pin = { el: null, f: 0, y: 0, w: S.word, top: 0, full: false };
+// hand: a finger or mouse button down, and when the page was last scrolled
+const hand = { down: false, at: -1e9 };
+addEventListener("pointerdown", () => { hand.down = true; }, { passive: true, capture: true });
+for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { hand.down = false; }, { passive: true, capture: true });
+for (const k of ["scroll", "wheel", "touchmove"]) addEventListener(k, e => { if (k !== "touchmove" || !e.target.closest?.("#bar")) hand.at = performance.now(); }, { passive: true, capture: true });
+const pinY = () => { const b = pin.el.getBoundingClientRect(); return b.top + pin.f * b.height; };
+const slide = v => { pin.top = v; $("spec").style.top = v ? v.toFixed(3) + "px" : ""; };
 function pinStart() {
-  const now = performance.now(), busy = specOn && (pin.w !== S.word || ["wght", "wdth", "yopq"].some(k => D[k] !== S[k])); pin.w = S.word;
-  if (busy) pin.t = now; else if (now - pin.t > 300) { pin.el = null; return; }
-  if (pin.el?.isConnected && now - pin.free > 700) return; // still holding. While you scroll by hand it picks afresh every frame, so it follows you
-  pin.el = null; const mid = innerHeight / 2; if ($("spec").getBoundingClientRect().top > mid) return; // the top of the page keeps its own size
-  let best = Infinity, box; for (const e of document.querySelectorAll(HOLD)) { const b = e.getBoundingClientRect(); if (!b.height) continue; const d = Math.max(b.top - mid, mid - b.bottom, 0); if (d < best) { best = d; pin.el = e; box = b; } }
-  if (pin.el) { pin.f = Math.min(1, Math.max(0, (mid - box.top) / box.height)); pin.y = box.top + pin.f * box.height;  }
+  const word = pin.w !== S.word; pin.w = S.word;
+  if (!specOn || !(word || D._root !== D._applied || ["wght", "wdth", "yopq"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
+  if (pin.el?.isConnected && performance.now() - hand.at > 120) return; // holding. While you scroll it picks afresh every frame, so it follows you
+  pin.el = null; if ($("spec").getBoundingClientRect().top - pin.top > -40) return; // the top is still in view: things simply grow downwards from it
+  const mid = innerHeight / 2; let best = Infinity, box;
+  for (const row of rowsOn) for (const e of row.querySelectorAll(HOLD)) { const b = e.getBoundingClientRect(); if (!b.height) continue; const d = Math.max(b.top - mid, mid - b.bottom, 0); if (d < best) { best = d; pin.el = e; box = b; } }
+  if (pin.el) { pin.f = Math.min(1, Math.max(0, (mid - box.top) / box.height)); pin.y = box.top + pin.f * box.height; }
 }
-function pinEnd() { if (!pin.el) return; const b = pin.el.getBoundingClientRect(), d = b.top + pin.f * b.height - pin.y;
-  if (Math.abs(d) > 0.5) scrollTo({ top: scrollY + d, behavior: "instant" }); }
+function pinEnd() {
+  const full = pin.full; pin.full = false;
+  if (!pin.el) { if (full && pin.top) slide(0); return; }
+  if (!full) { const d = pinY() - pin.y; if (Math.abs(d) > 0.01) slide(pin.top - d); return; }
+  slide(0); const d = pinY() - pin.y; if (Math.abs(d) > 0.5) scrollTo({ top: scrollY + d, behavior: "instant" });
+  const rest = pinY() - pin.y; if (Math.abs(rest) < 1) slide(-rest); // scrolling goes in whole pixels: keep the last fraction
+  pin.el = null;
+}
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   pinStart(); ease(Math.min(dt, 1 / 30)); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
@@ -620,20 +631,27 @@ function group(text, each, nokern, hero) {
   const k = (hero ? "h" : "") + (each ? "e" : "w") + (nokern ? "n" : "") + text; let g = groups.get(k);
   if (!g) { g = document.createElement("div"); if (nokern) g.style.fontKerning = "none";
     g.innerHTML = each ? [...text].map(c => `<i>${esc(c)}</i>`).join("") : `<i>${esc(text)}</i>`; $(hero ? "measHero" : "meas").appendChild(g); groups.set(k, g); }
+  if (!hero) { const fv = fvOf(); if (g._fv !== fv) { g._fv = fv; g.style.fontVariationSettings = fv; } } // only what is measured is reshaped
   return g;
 }
 function widest(chars, size) { let w = 0; for (const i of group(chars, true).children) w = Math.max(w, i.getBoundingClientRect().width); return (w || 1) * size / 100; }
 const textWidth = (t, size, nokern) => (group(t, false, nokern).firstChild.getBoundingClientRect().width || 1) * size / 100;
 const W100 = new Map(); // widths at 100px of the hero's words at the settings shown now
 const w100 = t => { let w = W100.get(t); if (w == null) { w = group(t, false, false, true).firstChild.getBoundingClientRect().width || 1; W100.set(t, w); } return w; };
+const prep = list => { for (const a of list) group(...a); }; // set everything about to be measured first, so it's all laid out once
+// the lines and characters that are ever the widest, at any setting (the rest never decide a size). Used while the
+// sliders move; when they settle everything is measured, and anything new that turns out widest is added
+const HOT = { upper: new Set(["ABC", "MNO", "PQRST", "UVWXY"]), figs: new Set(["345", "678", "56789"]), punct: new Set(["@#", "$%", "—_", "^~", "£€", "“”«»", "=<>^~", "«»-–—_"]), pairs: new Set(["AV"]) }, HOTCH = "0M—~";
+const hotLines = id => { const now = [...$(id).children].map(d => d.textContent); return now.filter(t => HOT[id].has(t)); };
 // the kerned pairs shown, one of each kind of meeting, deepest first
 const PAIRS = ["TA", "LY", "FO", "EC", "CI", "SF", "YI", "RT", "AT", "AV"];
+function kernValue(i) { const p = i.dataset.p, v = Math.round((textWidth(p, 100) - textWidth(p[0], 100) - textWidth(p[1], 100)) * 6.56 / 5) * 5, t = v === 0 ? "0" : "\u2212" + Math.abs(v); if (i.textContent !== t) i.textContent = t; }
 function layoutKerning(n, gut) {
-  const el = $("pairs"), cell = el.clientWidth / n, w = Math.max(...PAIRS.map(p => textWidth(p, 100, true)));
+  const el = $("pairs"), cell = el.clientWidth / n; LW.pair = cell - gut; LW.word = $("kerning").clientWidth - 36;
+  prep(PAIRS.flatMap(p => [[p, false, true], [p], [p[0]], [p[1]]])); const w = Math.max(...PAIRS.map(p => textWidth(p, 100, true)));
   el.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; el.style.fontSize = 100 * Math.max(10, cell - gut) / w + "px";
   // each pair's kerning now, in the font's units (656 to the em): the pair's width less its two letters on their own
-  el.querySelectorAll(".kv").forEach(i => { const p = i.dataset.p, v = Math.round((textWidth(p, 100) - textWidth(p[0], 100) - textWidth(p[1], 100)) * 6.56 / 5) * 5;
-    i.textContent = v === 0 ? "0" : "\u2212" + Math.abs(v); });
+  el.querySelectorAll(".kv").forEach(kernValue);
   // the word, kerning off and on, each as wide as the page allows at the same size
   const word = (S.word || "Mach"), avail = $("kerning").clientWidth - 36, wOff = textWidth(word, 100, true);
   const fs = Math.min(140, 100 * avail / wOff) + "px"; $("kOffW").style.fontSize = $("kOnW").style.fontSize = fs;
@@ -641,11 +659,13 @@ function layoutKerning(n, gut) {
 }
 // the specimen is always divided into the same columns: 5 across on a wide screen, 3 on a narrow one (twice that for the
 // character set). The letters fill their column like Mach fills the top, so as they get wider they shrink in height.
+const LW = {}; // widths of the blocks, from the last full layout
 const across = () => document.documentElement.clientWidth < 700 ? 3 : 5;
 // each line kerned as one word and sized so it runs exactly the full width (line-height is the cap height, so the
 // caps sit edge to edge on their lines)
 // lines kerned as words, all at one size: the size at which the longest line runs exactly the full width
-function fitSame(el) { const W = el.clientWidth; let f = Infinity; for (const d of el.children) f = Math.min(f, W * 100 / textWidth(d.textContent, 100)); for (const d of el.children) d.style.fontSize = f + "px"; }
+function fitSame(el) { const W = LW[el.id] = el.clientWidth; let f = Infinity, hot = ""; prep([...el.children].map(d => [d.textContent]));
+  for (const d of el.children) { const g = W * 100 / textWidth(d.textContent, 100); if (g < f) { f = g; hot = d.textContent; } } HOT[el.id]?.add(hot); for (const d of el.children) d.style.fontSize = f + "px"; }
 function fitLines(el, cap = Infinity) { const W = el.clientWidth; for (const d of el.children) d.style.fontSize = Math.min(cap, W * 100 / textWidth(d.textContent, 100)) + "px"; }
 function columns(el, chars, n, pad = 0) {
   const cell = el.clientWidth / n, g = widest(chars, 100), fs = 100 * Math.max(10, cell - pad) / g;
@@ -746,21 +766,51 @@ function layoutConstruct(n) {} // the big grid is simply the full width
 // in use: the word is broken into lines of whichever length fills the poster best; it only re-breaks when that is
 // clearly better, so it doesn't flicker as the sliders move
 let useN = 0, useW = "";
-function layoutUse() {
+function layoutUse(live) { // live: only the posters on screen, set at the settings shown now
+  const on = live ? [...document.querySelectorAll(".poster")].map(seen) : [1, 1, 1, 1], set = e => { if (live) { e.style.fontVariationSettings = live; liveEls.add(e); } };
   const word = [...(S.word || "Mach").toUpperCase()], key = word.join(""), box = $("uWord"), P = box.parentElement, W = box.clientWidth, H = P.clientHeight * 0.86, GAP = 0.1;
   const cut = n => { const o = []; for (let i = 0; i < word.length; i += n) o.push(word.slice(i, i + n).join("")); return o; };
   const size = L => Math.min(W * 100 / Math.max(...L.map(t => textWidth(t, 100))), H / (L.length * CAP + (L.length - 1) * GAP));
-  let best = 1, top = 0; for (let n = 1; n <= word.length; n++) { const f = size(cut(n)); if (f > top) { top = f; best = n; } }
-  if (key !== useW || !useN || top > size(cut(useN)) * 1.12) useN = best;
+  prep((live && useN && key === useW ? cut(useN) : word.flatMap((_, n) => cut(n + 1))).map(t => [t])); if (on[2]) prep([...$("uLines").children].map(d => [d.textContent]));
+  if (!(live && useN && key === useW)) { let best = 1, top = 0; for (let n = 1; n <= word.length; n++) { const f = size(cut(n)); if (f > top) { top = f; best = n; } }
+  if (key !== useW || !useN || top > size(cut(useN)) * 1.12) useN = best; }
   const L = cut(useN), f = size(L), rows = Math.max(L.length, Math.floor((H / f + GAP) / (CAP + GAP)));
   // the lines go round again until the poster is full
   const div = t => `<div>${esc(t)}</div>`, html = Array.from({ length: Math.min(rows, 40) }, (_, i) => div(L[i % L.length])).join("");
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; $("uBig").textContent = word[0]; $("uTee").innerHTML = L.map(div).join(""); useW = key; }
-  box.style.fontSize = f + "px"; box.style.gap = f * GAP + "px";
-  $("uBig").parentElement.style.fontSize = P.clientHeight * 0.86 / CAP + "px";
-  fitLines($("uLines")); const c = $("uTee"), cf = Math.min(c.clientWidth * 100 / Math.max(...L.map(t => textWidth(t, 100))), c.parentElement.clientHeight * 0.3 / (L.length * (CAP + GAP)));
+  const big = $("uBig").parentElement, bigH = P.clientHeight;
+  if (on[0]) { box.style.fontSize = f + "px"; box.style.gap = f * GAP + "px"; set(box); }
+  if (on[1]) { big.style.fontSize = bigH * 0.86 / CAP + "px"; set(big); }
+  if (on[2]) { fitLines($("uLines")); set($("uLines")); }
+  if (!on[3]) return; set($("uTee")); const c = $("uTee"), cf = Math.min(c.clientWidth * 100 / Math.max(...L.map(t => textWidth(t, 100))), c.parentElement.clientHeight * 0.3 / (L.length * (CAP + GAP)));
   c.style.fontSize = cf + "px"; c.style.gap = cf * GAP + "px";
 }
+// ---------- while the sliders move ----------
+// only the lines, pairs, characters and posters on screen are touched, every frame; the rest waits until it's quiet
+const liveEls = new Set(), seen = e => { const b = e.getBoundingClientRect(); return b.bottom > -120 && b.top < innerHeight + 120; };
+let kvAt = 0;
+function liveSpec() {
+  const fv = D._applied, narrow = isNarrow(), on = id => rowsOn.has($(id).closest(".row"));
+  const vis = id => on(id) ? [...$(id).children].filter(seen) : [];
+  const L = { upper: vis("upper"), figs: vis("figs"), punct: vis("punct") }, pairs = vis("pairs"), cells = vis("grid"), comp = on("kOffW") && seen($("kOffW").parentElement) || on("kOnW") && seen($("kOnW").parentElement), word = S.word || "Mach";
+  const want = [], lines = {}; for (const id in L) if (L[id].length || (id === "upper" && narrow && L.punct.length)) { lines[id] = hotLines(id); if (!lines[id].length) lines[id] = [...$(id).children].map(d => d.textContent); want.push(...lines[id].map(t => [t])); }
+  const kv = pairs.length ? pairs[kvAt++ % pairs.length].querySelector(".kv") : null; // the kerning values take turns, one a frame
+  if (kv) want.push(...[...HOT.pairs].map(p => [p, false, true]), [kv.dataset.p], [kv.dataset.p[0]], [kv.dataset.p[1]]);
+  if (comp) want.push([word, false, true]); if (cells.length) want.push([HOTCH, true]);
+  prep(want);
+  const size = {}; for (const id in lines) size[id] = LW[id] * 100 / Math.max(...lines[id].map(t => textWidth(t, 100)));
+  if (narrow && size.punct) size.punct = Math.min(size.punct, size.upper * 1.4);
+  const pf = kv ? 100 * Math.max(10, LW.pair) / Math.max(...[...HOT.pairs].map(p => textWidth(p, 100, true))) : 0, wf = comp ? Math.min(140, 100 * LW.word / textWidth(word, 100, true)) : 0, gf = cells.length ? 100 * Math.max(10, LW.cell) / widest(HOTCH, 100) : 0;
+  if (kv) kernValue(kv);
+  const put = (e, f) => { if (f) e.style.fontSize = f + "px"; e.style.fontVariationSettings = fv; liveEls.add(e); };
+  for (const id in L) for (const d of L[id]) put(d, size[id]);
+  for (const d of pairs) put(d.firstElementChild, pf);
+  if (kv) { $("pairs").style.rowGap = pf * 0.1 + "px"; liveEls.add($("pairs")); }
+  if (comp) for (const id of ["kOffW", "kOnW"]) { put($(id), wf); if ($(id).textContent !== word) $(id).textContent = word; }
+  const ch = Math.max(56, gf * CAP + 56); for (const d of cells) { put(d); d.style.setProperty("--gfs", gf + "px"); d.style.setProperty("--cellH", ch + "px"); }
+  if (rowsOn.has($("use"))) layoutUse(fv);
+}
+function liveEnd() { for (const e of liveEls) { e.style.fontVariationSettings = e.style.fontSize = e.style.rowGap = ""; e.style.removeProperty("--gfs"); e.style.removeProperty("--cellH"); } liveEls.clear(); } // hand everything back to the full layout
 // what the specimen was last laid out for: the settings, the width and the word
 let specKey = "", useKey = ""; const specNow = () => D._applied + "|" + document.documentElement.clientWidth + "|" + S.word;
 function layoutSpec() {
@@ -771,7 +821,8 @@ function layoutSpec() {
   if (isNarrow()) { const u = parseFloat($("upper").firstElementChild.style.fontSize), f = Math.min(u * 1.4, parseFloat($("punct").firstElementChild.style.fontSize)); for (const d of $("punct").children) d.style.fontSize = f + "px"; } // on a phone, up to 1.4 times the alphabet: the marks are slim, so they need the size
   layoutKerning(narrow ? 2 : n, gut); layoutConstruct(n);
   const fs = columns($("grid"), ALL, PHONE ? 4 : narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
-  $("grid").style.setProperty("--cellH", Math.max(56, Math.round(fs * CAP + 56)) + "px");
+  LW.cell = $("grid").clientWidth / (PHONE ? 4 : narrow ? 3 : n * 2) - 24;
+  $("grid").style.setProperty("--cellH", Math.max(56, fs * CAP + 56) + "px");
   if (rowsOn.has($("use"))) layoutUse();
   if (!gradDone) { gradDone = true; gradPos(); }
 }
