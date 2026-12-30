@@ -66,7 +66,7 @@ html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
 /* on a phone the sliders and the word box fold away behind one small button, so the bar that stays at the top is a single slim line */
 html:not(.phone) #dots #tools{display:none}
 html.phone #tools{display:block;width:auto!important;height:28px!important;margin-right:auto;padding:0 12px!important;border:1.5px solid var(--ink)!important;border-radius:14px!important;font:var(--small);color:var(--ink)}
-html.phone:not(.open) #sliders{display:none}
+html.phone:not(.open):not(.railing) #sliders{display:none}
 html.phone #dots{flex:1 0 100%;margin-left:0;align-items:center}
 html.phone #bar{padding:8px 10px}
 html.phone .sl{max-width:none;min-width:0}
@@ -144,7 +144,8 @@ html.side #bar{position:fixed;top:0;right:0;bottom:auto;height:100vh;height:100l
 /* the strip's background and line belong to the page, not the screen: an iPhone cuts anything fixed off at its address bar and clock, but the page runs behind them */
 html.side #bar.stuck{box-shadow:none}
 html.side body{position:relative}
-html.side body::after{content:"";position:absolute;top:0;bottom:0;right:0;width:var(--railNow);box-sizing:border-box;background:var(--bg0);border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);z-index:30;pointer-events:none}
+#band{display:none}
+html.side #band{display:block;position:absolute;top:0;bottom:0;right:0;width:var(--railNow);box-sizing:border-box;background:var(--bg0);border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);z-index:30;pointer-events:none}
 html.side #barIn{display:flex;flex-direction:column;box-sizing:border-box;position:absolute;left:0;top:0;width:100vh;width:100dvh;height:var(--railNow);padding:8px 10px;gap:7px;transform-origin:0 0;transform:translateX(var(--railNow)) rotate(90deg)}
 html.side #dots{flex:none;align-self:stretch;margin:0}
 html.side #sliders{order:1;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
@@ -157,6 +158,7 @@ html.side #down svg{transform:rotate(-90deg)}html.side #bar.stuck #down svg{tran
 html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw - var(--railNow)),85vh)}
 </style>
 <div id="drop" aria-hidden="true"></div>
+<div id="band"></div>
 <div id="bar"><div id="barIn">
   <div id="sliders">
     <label class="sl"><span>Weight</span><output id="oW"></output><input type="range" id="wght" min="100" max="1000" step="1"></label>
@@ -443,7 +445,7 @@ function ease(dt) {
   if (heroLate && heroOn) { heroLate = false; placeHero(); } // scrolled back up mid-change
   for (let i = 0; i < 7; i++) colMoving = spring(D.c, V.c, i, T.c[i], dt, 0.05) || colMoving;
   if (colMoving) paintColours();
-  if (specOn && D._root !== D._applied) liveSpec();
+  if (specOn && (rail.on || D._root !== D._applied)) liveSpec();
   else if (specOn && specDirty) { liveEnd(); layoutSpec(); renderConstruct(); specDirty = false; pin.full = true; }
   if (cOn) renderConstruct(); // only redraws when the settings or the character have changed
 }
@@ -590,7 +592,7 @@ const pinY = () => { const b = pin.el.getBoundingClientRect(); return b.top + pi
 const slide = v => { pin.top = v; $("spec").style.top = v ? v.toFixed(3) + "px" : ""; };
 function pinStart() {
   const word = pin.w !== S.word; pin.w = S.word;
-  if (!specOn || !(word || D._root !== D._applied || ["wght", "wdth", "yopq", "diag"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
+  if (!specOn || !(rail.on || word || D._root !== D._applied || ["wght", "wdth", "yopq", "diag"].some(k => D[k] !== S[k]))) { pin.el = null; return; }
   if (pin.el?.isConnected && performance.now() - hand.at > 120) return; // holding. While you scroll it picks afresh every frame, so it follows you
   pinPick();
 }
@@ -609,9 +611,30 @@ function pinEnd() {
   const rest = pinY() - pin.y; if (Math.abs(rest) < 1) slide(-rest); // scrolling goes in whole pixels: keep the last fraction
   pin.el = null;
 }
+// The settings strip glides open and closed (upright phones), and the page eases narrower or wider with it: each frame what's
+// on screen is refitted to the new width, and everything else once it's there
+const RAIL = 400; // how long it takes, in thousandths of a second
+const rail = { on: false, a: 0, from: 0, to: 0, t0: 0, w: 0, lw: null };
+function railGo(open) {
+  Object.assign(rail, { on: true, from: rail.on ? rail.a : 1 - +open, to: +open, t0: performance.now(), w: $("spec").clientWidth, lw: Object.assign({}, LW) });
+  rail.a = rail.from; document.documentElement.classList.add("railing"); railSet(); if (open) placeTick();
+}
+// the width goes straight on the few things that use it. As a variable on the whole page, every step would restyle everything
+function railSet(done) { const w = done ? "" : (44 + 60 * rail.a).toFixed(2) + "px";
+  document.body.style.paddingRight = $("band").style.width = $("bar").style.width = $("barIn").style.height = w; $("barIn").style.transform = w && `translateX(${w}) rotate(90deg)`; $("sliders").style.opacity = done ? "" : rail.a.toFixed(3);
+  if (!lb.hidden || done) { lb.style.paddingRight = w; lbBox.style.width = w && `min(calc(100vw - ${w}), 85vh)`; }
+  for (const el of document.querySelectorAll("#spec > .row, #spec > footer")) el.style.width = done || rowsOn.has(el) ? "" : el.style.width || el.getBoundingClientRect().width - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight) + "px"; } // rows off screen keep their old width till the end
+function railStep() {
+  if (!rail.on) return; const h = document.documentElement, x = STILL ? 1 : Math.min(1, (performance.now() - rail.t0) / RAIL), e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  rail.a = rail.from + (rail.to - rail.from) * e;
+  if (x === 1 || !h.classList.contains("side")) { rail.on = false; railSet(true); h.classList.remove("railing"); specDirty = true; geo(); }
+  else { railSet(); if (heroOn) { sizeTargets(); D.fN = T.fN; D.fW = T.fW; V.fN = V.fW = 0; placeHero(); } }
+  const d = $("spec").clientWidth - rail.w; for (const id of ["upper", "figs", "punct", "word"]) LW[id] = rail.lw[id] + d; LW.pair = rail.lw.pair + d / rail.lw.pairN; LW.cell = rail.lw.cell + d / rail.lw.cellN;
+  window.__lbFit?.();
+}
 function tick(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-  pinStart(); ease(Math.min(dt, 1 / 30)); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
+  pinStart(); railStep(); ease(Math.min(dt, 1 / 30)); pinEnd(); loupeFollow(Math.min(dt, 1 / 30));
   if (heroOn && isTall()) drawTall(dt);
   if (!PHONE && heroOn) { if (!S.paused && !dragging) { const dx = pxPerSec() * dt; for (const s of list) s.x -= dx; off -= dx; for (const g of ghosts) { g.x -= dx; g.el.setAttribute("x", g.x.toFixed(1)); } } fill(); draw(); }
   requestAnimationFrame(tick);
@@ -651,7 +674,7 @@ const hotLines = id => { const now = [...$(id).children].map(d => d.textContent)
 const PAIRS = ["TA", "LY", "FO", "EC", "CI", "SF", "YI", "RT", "AT", "AV"];
 function kernValue(i) { const p = i.dataset.p, v = Math.round((textWidth(p, 100) - textWidth(p[0], 100) - textWidth(p[1], 100)) * 6.56 / 5) * 5, t = v === 0 ? "0" : "\u2212" + Math.abs(v); if (i.textContent !== t) i.textContent = t; }
 function layoutKerning(n, gut) {
-  const el = $("pairs"), cell = el.clientWidth / n; LW.pair = cell - gut; LW.word = $("kerning").clientWidth - 36;
+  const el = $("pairs"), cell = el.clientWidth / n; LW.pair = cell - gut; LW.pairN = n; LW.word = $("kerning").clientWidth - 36;
   prep(PAIRS.flatMap(p => [[p, false, true], [p], [p[0]], [p[1]]])); const w = Math.max(...PAIRS.map(p => textWidth(p, 100, true)));
   el.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; el.style.fontSize = 100 * Math.max(10, cell - gut) / w + "px";
   // each pair's kerning now, in the font's units (656 to the em): the pair's width less its two letters on their own
@@ -826,15 +849,16 @@ function layoutSpec() {
   if (isNarrow()) { const u = parseFloat($("upper").firstElementChild.style.fontSize), f = Math.min(u * 1.4, parseFloat($("punct").firstElementChild.style.fontSize)); for (const d of $("punct").children) d.style.fontSize = f + "px"; } // on a phone, up to 1.4 times the alphabet: the marks are slim, so they need the size
   layoutKerning(narrow ? 2 : n, gut); layoutConstruct(n);
   const fs = columns($("grid"), ALL, PHONE ? 4 : narrow ? 3 : n * 2, 24); $("grid").style.fontSize = ""; $("grid").style.setProperty("--gfs", fs + "px");
-  LW.cell = $("grid").clientWidth / (PHONE ? 4 : narrow ? 3 : n * 2) - 24;
+  LW.cellN = PHONE ? 4 : narrow ? 3 : n * 2; LW.cell = $("grid").clientWidth / LW.cellN - 24;
   $("grid").style.setProperty("--cellH", Math.max(56, fs * CAP + 56) + "px");
   if (rowsOn.has($("use"))) layoutUse();
   if (!gradDone) { gradDone = true; gradPos(); }
 }
 let gradDone = false;
 $("kOn").addEventListener("click", () => { const off = $("pairs").classList.toggle("off"); $("kOn").textContent = off ? "Kerning off" : "Kerning on"; $("kOn").setAttribute("aria-pressed", String(!off)); });
-$("tools").addEventListener("click", () => { const held = pinPick(); const open = document.documentElement.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings"; if (open) requestAnimationFrame(placeTick);
-  document.documentElement.style.setProperty("--barH", barSize() + "px"); if (document.documentElement.classList.contains("side")) { geo(); if (specOn) { liveEnd(); layoutSpec(); } else specDirty = true; if (held) { pin.full = true; pinEnd(); } window.__lbFit?.(); } else if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+$("tools").addEventListener("click", () => { const h = document.documentElement, side = h.classList.contains("side"); if (side) pinPick(); const open = h.classList.toggle("open"); $("tools").setAttribute("aria-expanded", String(open)); $("tools").textContent = open ? "Done" : "Settings";
+  if (side) { railGo(open); return; }
+  if (open) requestAnimationFrame(placeTick); h.style.setProperty("--barH", barSize() + "px"); if (open && !$("bar").classList.contains("stuck")) $("bar").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 $("down").addEventListener("click", () => { if ($("bar").classList.contains("stuck")) scrollTo({ top: topY(), behavior: "smooth" }); else $("spec").scrollIntoView({ behavior: "smooth" }); });
 // once the sliders reach the top they stay there as a header, and the arrow turns to point back up
 // turned on its side, a slider follows the finger down the screen: touch anywhere along it, not only on the dot
