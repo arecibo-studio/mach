@@ -353,7 +353,7 @@ function layoutTall() {
 }
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function drawTall(dt) { const v = STILL || S.paused ? 0 : 26 * speedFor(D.wdth); // at: how far round, as a share of its length, so it holds its place as it changes size
-  for (const r of PT.runs) { if (!r.still) r.at = (r.at + v * dt / r.len) % 1; r.el.style.transform = r.put(r.at * r.len); } }
+  for (const r of PT.runs) { if (!r.still) r.at = (r.at - v * dt / r.len % 1 + 1) % 1; /* right to left, like the desktop, so each word comes in first letter first */ r.el.style.transform = r.put(r.at * r.len); } }
 function applyType(all) { // the settings shown now, on whatever is on screen (everywhere when all is set)
   const fv = fvOf();
   // the top of the page (Mach, the ticker, the word) only follows while it's on screen; scrolled away, it catches up
