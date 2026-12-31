@@ -117,6 +117,8 @@ html.phone{--small:500 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;border-radius:50%;background:var(--ink);border:0;margin-top:-3.25px}
 .sl input::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:var(--ink);border:0}
 .sl input:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
+/* everything in the settings is yellow */
+#sliders{--ink:var(--ctl,var(--yellow));color:var(--ink)}
 /* the Alternates switch looks like a slider with two stops */
 .sw{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:0 0 84px;align-self:flex-start;padding:0;border:0;background:none;color:var(--ink);font:var(--small);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sw i{--dot:8px;grid-column:1/-1;height:24px;position:relative}
@@ -363,6 +365,7 @@ function colourTargets() {
 function paintColours() {
   const [b0, b1, b2, t0, t1, t2, ink] = D.c.map(n2g), r = document.documentElement.style;
   r.setProperty("--g", `linear-gradient(90deg, ${b0}, ${b1}, ${b2})`); r.setProperty("--ink", ink); r.setProperty("--bg0", b1); r.setProperty("--grid", contrast("#ffd60a", b1) > 1.7 ? "#ffd60a" : "#a87f00"); // a deeper yellow for the grid on pale pages, where the bright one would vanish
+  r.setProperty("--ctl", contrast("#ffd60a", b1) >= contrast("#7a5c00", b1) ? "#ffd60a" : "#7a5c00"); // the settings: whichever yellow reads better on the page
   // --bg0 also colours the areas round the page
   r.setProperty("--tc", t1); // the type: one flat colour, no gradient
 }
