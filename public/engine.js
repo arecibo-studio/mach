@@ -588,15 +588,15 @@
   const bendRadii = b => { const one = x => typeof x === 'number' ? { o: x, i: x } : { o: (x && x.o) || 0, i: (x && x.i) || 0 };
     return b && typeof b === 'object' && ('s' in b || 'd' in b) ? { s: one(b.s), d: one(b.d), grow: b.grow || 1 } : { s: one(b), d: one(b), grow: 1 }; };
   // How far each corner's curve runs along its two edges (t), worked out the same way for drawing and for fonts.
-  // bend.grow (1 or more) makes every corner that many times rounder, except those touching a diagonal: they keep their
-  // size, and the corners beside them only grow into the room they leave.
-  const shallow = (x, y) => Math.abs(y) > 1e-6 && Math.abs(x) > Math.abs(y); // a diagonal, not a slant: it runs along further than it runs down
+  // bend.grow (1 or more) makes every corner that many times rounder, except the bends (a diagonal running into a
+  // band, a slant into an upright) and the very sharp points: they keep their size, and the corners beside them only grow
+  // into the room they leave. Where a diagonal meets an upright (the side of the A, the point of the R) does grow.
   function planLoop(l, rOut, rIn, BR) {
     if (!(BR.grow > 1)) return planLoop0(l, rOut, rIn, BR, 1);
     const n = l.length, was = planLoop0(l, rOut, rIn, BR, 1), cs = planLoop0(l, rOut, rIn, BR, BR.grow);
-    cs.forEach((c, i) => { if (c.diag) { c.T = was[i].T; return; }
+    cs.forEach((c, i) => { if (c.fixed) { c.T = was[i].T; return; }
       const a = (i - 1 + n) % n, b = (i + 1) % n;
-      if (cs[a].diag) c.T = Math.min(c.T, c.la - was[a].T); if (cs[b].diag) c.T = Math.min(c.T, c.lb - was[b].T);
+      if (cs[a].fixed) c.T = Math.min(c.T, c.la - was[a].T); if (cs[b].fixed) c.T = Math.min(c.T, c.lb - was[b].T);
       c.T = Math.max(0, c.T); });
     return cs;
   }
@@ -617,12 +617,12 @@
       // diagonal bends are set by depth (how far the curve cuts in from the sharp corner) rather than radius, so they
       // look equally soft however flat the bend gets as letters widen and thicken: flatter bends get bigger radii
       if (r && isBend && kind === BR.d) { const k = 1 / Math.sin(alpha / 2) - 1; r = k > 1e-9 ? r / k : 0; }
-      const diag = shallow(ux, uy) || shallow(vx, vy); if (!diag) r *= grow;
+      const fixed = isBend || cls === 'vs'; if (!fixed) r *= grow;
       let t = (!r || alpha < 1e-6 || Math.PI - alpha < 1e-6) ? 0 : r / Math.tan(alpha / 2);
       // sharp corners need long tangents, so like bends they may use more of an edge; the rest stay within half of each
       const long = isBend || cls === 'vs' || cls === 'ac';
       if (!long) t = Math.min(t, la / 2, lb / 2);
-      cs.push({ p, ux, uy, la, vx, vy, lb, alpha, t, isBend: long, convex: cross < 0, diag });
+      cs.push({ p, ux, uy, la, vx, vy, lb, alpha, t, isBend: long, convex: cross < 0, fixed });
     }
     // a bend may run along as much of each edge as the corner at the other end leaves free
     for (let i = 0; i < n; i++) {
