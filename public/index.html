@@ -64,15 +64,16 @@ html.phone #stage{display:none}
 /* on a phone the three sliders sit one above the other */
 html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
 /* on a phone the sliders and the word box fold away behind one small button, so the bar that stays at the top is a single slim line */
-/* on a computer the button sits at the left of the bar and the sliders ease in beside it, in space that is always kept for them */
+/* on a computer the button sits at the right, by the dot and arrow, and the sliders ease in to the left of it, in space that is always kept for them */
 html:not(.phone) #bar{justify-content:flex-start;flex-wrap:nowrap}
 html:not(.phone) #dots{display:contents}
-html:not(.phone) #tools{order:-1;flex:none;width:70px;height:28px;padding:0;border:0;border-radius:14px;font:var(--small);background:var(--yellow);color:#111;cursor:pointer}
+html:not(.phone) #mk{display:block;order:-1;flex:none;font:var(--small);color:var(--ink)} /* Mach at the left, in the small text, as on a phone */
+html:not(.phone) #tools{order:1;margin-left:auto;flex:none;width:70px;height:28px;padding:0;border:0;border-radius:14px;font:var(--small);background:var(--yellow);color:#111;cursor:pointer}
 html:not(.phone) #tools:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
-html:not(.phone) #rBlock{order:1;margin-left:auto}html:not(.phone) #down{order:1;margin-left:-28px}
+html:not(.phone) #rBlock{order:1;margin-left:-20px}html:not(.phone) #down{order:1;margin-left:-28px}
 html:not(.phone) #rBlock,html:not(.phone) #down{flex:none}
 html:not(.phone) #sliders{transition:opacity .4s cubic-bezier(.65,0,.35,1),transform .4s cubic-bezier(.65,0,.35,1),visibility 0s}
-html:not(.phone):not(.open) #sliders{opacity:0;transform:translateX(-16px);visibility:hidden;transition-delay:0s,0s,.4s}
+html:not(.phone):not(.open) #sliders{opacity:0;transform:translateX(16px);visibility:hidden;transition-delay:0s,0s,.4s}
 @media (min-width:601px){html:not(.phone) #sliders{flex-wrap:nowrap}html:not(.phone) .sl{flex:1 1 0}html:not(.phone) .wd{flex:0 1 160px}} /* the sliders, the dot and the word always share one line */
 @media (max-width:760px){html:not(.phone) .sl .long{display:none}}
 @media (max-width:960px){html:not(.phone) #bar{flex-wrap:wrap}html:not(.phone) #sliders{order:2;flex:1 0 100%}html:not(.phone):not(.open) #sliders{display:none}} /* a narrow window: the sliders open on a line of their own */
