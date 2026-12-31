@@ -20,7 +20,7 @@ if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacInt
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" id="favicon" href="data:,">
 <style>
-@font-face{font-family:Mach;src:url(Mach.woff2?v=26) format("woff2");font-display:block}
+@font-face{font-family:Mach;src:url(Mach.woff2?v=25) format("woff2");font-display:block}
 :root{color-scheme:light dark;--g:linear-gradient(90deg,#2a2a2a,#2a2a2a);--ink:#d9d9d9;--bg0:#2a2a2a;--yellow:#ffd60a;--grid:#ffd60a}
 html{overflow-anchor:none;background-color:var(--bg0)} /* a plain colour as well: Safari takes it for the areas round the page (behind the clock, past the ends) */
 *{box-sizing:border-box;min-width:0}
@@ -302,10 +302,10 @@ html.phone #grid div span{font-size:9px} /* four to a row leaves little room */
     <p class="kcopy">Mach is drawn by Graham Anderson, an independent creative director in Edinburgh. See more at <a href="https://arecibo.studio">arecibo.studio</a></p></div>
   <div class="row"><div class="lab">Get Mach<small>licences</small></div>
     <p class="kcopy">Mach isn’t on sale yet. To use it in a project, or to hear when it’s out, email <a href="mailto:hello@arecibo.studio?subject=Mach">hello@arecibo.studio</a></p></div>
-  <footer><span>Mach Variable · font 26</span><button type="button" class="up" id="up">Back to the top</button></footer>
+  <footer><span>Mach Variable · font 25</span><button type="button" class="up" id="up">Back to the top</button></footer>
 </section>
 
-<script src="engine.js?v=26"></script>
+<script src="engine.js?v=25"></script>
 <script>
 {
 // a few words about the future; the arrow keys step through them
@@ -722,7 +722,7 @@ function specimen() {
   }
 }
 // ---------- the grid section: the same engine the builder uses, so these drawings match the font ----------
-const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ dU\\< dL\\>", "%": "sLU/ sRL/ dL/ dU/+", "+": "v2a v2b v2c h2:1-3 prop", "1": "v3a v3b sRL\\ h1:1-2 h2:3-4 h3:0-2 dU/ dL/", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "<": "v2b h0:3-5 h3:3-5 dU/ dL\\ prop", ">": "v3b h0:0-2 h3:0-2 dU\\+ dL/+ prop", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\+ dU\\+ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "P": "v0c v2b v5b h0:3-4 h2:0-2 h3:3-4 dU/ dL\\ sRU\\ sRL/", "{": "v2a v2c v1b h1:1-2 h2:1-2 prop", "}": "v3a v3c v4b h1:3-4 h2:3-4 prop", "°": "v2a v3a h0:2-3 h1:2-3 prop", "Ò": "@O @` dU\\+=a", "Ø": "@O dU/+ dL/+ h1:0-5=a", "ˆ": "v2a h0:1-2 sLU/ above prop", "˚": "v0a v1a h0:0-1 h1:0-1 above prop", "˜": "v2a h0:1-2 dU/ sLU/ above prop", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}, "alts": {"B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "M": "v0b v3b v3c h0:1-2 h2:3-4 dU\\+ sLU/ sLL\\ sRL\\", "N": "v0b v3b h0:1-2 h2:3-4 dU\\+ sLU/ sLL\\ sRL\\", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "V": "v0b v3b h0:3-5 h1:3-4 h3:1-2 dU/ dL/ sLU/ sLL\\ sRU/", "Y": "v3b h0:3-5 h1:1-2 h1:3-4 dU/ dL/ sLU\\ sRU/", "€": "v0b h0:3-5 h1:0-2 h2:0-0.5 h2:1-3=u h3:1-2 dU/ dL/ sLL\\"}, "round": 3};
+const E = window.TypeEngine, GD = {"edits": {"#": "v2a v2b v2c v3a v3b v3c h0:3-5 h1:0-2 h2:3-5 h3:0-2 dL/ dU/", "$": "v0b h0:3-5 h1:0-2 h2:0-3 h3:0-2 dU/ dL/ dU\\< dL\\>", "%": "sLU/ sRL/ dL/ dU/+", "+": "v2a v2b v2c h2:1-3 prop", "1": "v3a v3b sRL\\ h1:1-2 h2:3-4 h3:0-2 dU/ dL/", "9": "v5b h0:0-2 h1:1-5 h2:3-5 h3:0-2 dU\\+ dL/ sLU\\", "<": "v2b h0:3-5 h3:3-5 dU/ dL\\ prop", ">": "v3b h0:0-2 h3:0-2 dU\\+ dL/+ prop", "B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\+ dU\\+ sRL/ sLU/", "G": "v0b h0:3-5 h1:0-2 h2:2-4 h3:1-2 dU/ dL/ sLL\\", "K": "v2b h0:3-4 h2:1-2 h3:3-5 dU/ dL\\+ sLL/", "P": "v0c v2b v5b h0:3-4 h2:0-2 h3:3-4 dU/ dL\\ sRU\\ sRL/", "{": "v2a v2c v1b h1:1-2 h2:1-2 prop", "}": "v3a v3c v4b h1:3-4 h2:3-4 prop", "°": "v2a v3a h0:2-3 h1:2-3 prop", "Ò": "@O @` dU\\+=a", "Ø": "@O dU/+ dL/+ h1:0-5=a", "ˆ": "v2a h0:1-2 sLU/ above prop", "˚": "v0a v1a h0:0-1 h1:0-1 above prop", "˜": "v2a h0:1-2 dU/ sLU/ above prop", "€": "v0b h0:3-5 h1:0-3 h2:0-3 h3:1-2 dU/ dL/< sLL\\"}, "corners": {"rBi": 80, "rBo": 40, "rDi": 2, "rDo": 1, "rI": 20, "rIac": 7, "rIob": 30, "rIvs": 4, "rO": 15, "rOac": 5, "rOob": 15}, "alts": {"B": "v0b v5b h0:1-2 h1:0-5 h2:0-2 h3:3-4 dL\\ dU\\ sRL/ sLU/", "M": "v0b v3b v3c h0:1-2 h2:3-4 dU\\+ sLU/ sLL\\ sRL\\", "N": "v0b v3b h0:1-2 h2:3-4 dU\\+ sLU/ sLL\\ sRL\\", "Q": "v0b v5b h0:1-4 h2:3-5 h3:1-2 dL/+ dL\\+ sLU/ sLL\\ sRU\\", "V": "v0b v3b h0:3-5 h1:3-4 h3:1-2 dU/ dL/ sLU/ sLL\\ sRU/", "Y": "v3b h0:3-5 h1:1-2 h1:3-4 dU/ dL/ sLU\\ sRU/", "€": "v0b h0:3-5 h1:0-2 h2:0-0.5 h2:1-3=u h3:1-2 dU/ dL/ sLL\\"}, "round": 2};
 const specOf = k => k.endsWith(ALT) ? GD.alts[chOf(k)] : GD.edits[k] || (E && E.GLYPHS[k]);
 E?.setLookup(specOf); // accented letters are a letter plus its mark
 // the builder's settings for the values shown now: width spreads over the two flat stretches and the diagonal run,
