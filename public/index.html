@@ -64,7 +64,18 @@ html.phone #stage{display:none}
 /* on a phone the three sliders sit one above the other */
 html.phone #sliders{display:grid;grid-template-columns:1fr;gap:6px}
 /* on a phone the sliders and the word box fold away behind one small button, so the bar that stays at the top is a single slim line */
-html:not(.phone) #dots #tools{display:none}
+/* on a computer the button sits at the left of the bar and the sliders ease in beside it, in space that is always kept for them */
+html:not(.phone) #bar{justify-content:flex-start;flex-wrap:nowrap}
+html:not(.phone) #dots{display:contents}
+html:not(.phone) #tools{order:-1;flex:none;width:70px;height:28px;padding:0;border:0;border-radius:14px;font:var(--small);background:var(--yellow);color:#111;cursor:pointer}
+html:not(.phone) #tools:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
+html:not(.phone) #rBlock{order:1;margin-left:auto}html:not(.phone) #down{order:1;margin-left:-28px}
+html:not(.phone) #rBlock,html:not(.phone) #down{flex:none}
+html:not(.phone) #sliders{transition:opacity .4s cubic-bezier(.65,0,.35,1),transform .4s cubic-bezier(.65,0,.35,1),visibility 0s}
+html:not(.phone):not(.open) #sliders{opacity:0;transform:translateX(-16px);visibility:hidden;transition-delay:0s,0s,.4s}
+@media (min-width:601px){html:not(.phone) #sliders{flex-wrap:nowrap}html:not(.phone) .sl{flex:1 1 0}html:not(.phone) .wd{flex:0 1 160px}} /* the sliders, the dot and the word always share one line */
+@media (max-width:760px){html:not(.phone) .sl .long{display:none}}
+@media (max-width:960px){html:not(.phone) #bar{flex-wrap:wrap}html:not(.phone) #sliders{order:2;flex:1 0 100%}html:not(.phone):not(.open) #sliders{display:none}} /* a narrow window: the sliders open on a line of their own */
 html.phone #tools{display:block;width:auto!important;height:28px!important;margin-right:auto;padding:0 12px!important;border:0!important;border-radius:14px!important;font:var(--small);background:var(--yellow)!important;color:#111}
 html.phone:not(.open):not(.railing) #sliders{display:none}
 html.phone #dots{flex:1 0 100%;margin-left:0;align-items:center}
@@ -110,7 +121,7 @@ html.phone{--small:500 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
 
 #sliders{display:flex;gap:28px;flex-wrap:wrap;flex:1 1 420px}
 .sl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:1 1 120px;max-width:220px}
-.sl output,.sw #oA{font-variant-numeric:tabular-nums;text-align:right}
+.sl output{font-variant-numeric:tabular-nums;text-align:right}
 .sl input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0;cursor:pointer}
 .sl input::-webkit-slider-runnable-track{height:1.5px;background:var(--ink)}
 .sl input::-moz-range-track{height:1.5px;background:var(--ink)}
@@ -119,16 +130,14 @@ html.phone{--small:500 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
 .sl input:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
 /* everything in the settings is yellow, and the arrow */
 #sliders,#down{--ink:var(--yellow);color:var(--ink)}
-/* the Alternates switch looks like a slider with two stops */
-.sw{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:0 0 84px;align-self:flex-start;padding:0;border:0;background:none;color:var(--ink);font:var(--small);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.sw i{--dot:8px;grid-column:1/-1;height:24px;position:relative}
-.sw i::before{content:"";position:absolute;left:0;right:0;top:calc(50% - .75px);height:1.5px;background:var(--ink)}
-.sw i::after{content:"";position:absolute;left:0;top:calc(50% - var(--dot)/2);width:var(--dot);height:var(--dot);border-radius:50%;background:var(--ink);transition:left .25s cubic-bezier(.65,0,.35,1)}
-.sw[aria-checked="true"] i::after{left:calc(100% - var(--dot))}
+/* Alternates: a dot under its name, hollow when off and filled when on */
+.sw{display:grid;gap:2px;flex:none;align-self:flex-start;padding:0;border:0;background:none;color:var(--ink);font:var(--small);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sw i{--dot:10px;height:24px;display:flex;align-items:center}
+.sw i::before{content:"";box-sizing:border-box;width:var(--dot);height:var(--dot);border-radius:50%;border:1.5px solid var(--ink);background:transparent;transition:background-color .2s}
+.sw[aria-checked="true"] i::before{background:var(--ink)}
 .sw:focus-visible{outline:1.5px dashed var(--ink);outline-offset:3px}
 html.phone .sw i{--dot:18px;height:36px}
-html.side .sw{width:86px}
-@media (orientation:landscape){html.phone #sliders{grid-template-columns:1fr 1fr;gap:6px 28px}html.phone .sw{width:86px}} /* a phone on its side has little height to spare */
+@media (orientation:landscape){html.phone #sliders{grid-template-columns:1fr 1fr;gap:6px 28px}html.phone .sw{justify-self:start}} /* a phone on its side has little height to spare */
 /* the alternates themselves: on the type, never on the small text */
 html.alts :is(.mach,#segs,#tall,#word,#meas,#measHero,.lines,.big,.kcomp span,.stack,.huge),#grid div.alt,.gl.alt{font-feature-settings:"ss01"}
 #dots{display:flex;gap:0;align-self:flex-end;margin-bottom:-2px}
@@ -178,7 +187,7 @@ html.side #lb{padding-right:var(--railNow)}html.side #lbBox{width:min(calc(100vw
     <label class="sl"><span>Width</span><output id="oD"></output><input type="range" id="wdth" min="100" max="200" step="1"></label>
     <label class="sl"><span>Horizontal<span class="long"> weight</span></span><output id="oH"></output><input type="range" id="yopq" min="4" max="15" step="1"></label>
     <label class="sl"><span>Diagonal<span class="long"> weight</span></span><output id="oG"></output><input type="range" id="diag" min="0" max="100" step="1"></label>
-    <button type="button" class="sw" id="alts" role="switch" aria-checked="false"><span>Alternates</span><span id="oA">Off</span><i aria-hidden="true"></i></button>
+    <button type="button" class="sw" id="alts" role="switch" aria-checked="false"><span>Alternates</span><i aria-hidden="true"></i></button>
     <label class="wd"><input id="msg" placeholder="One word" aria-label="Word" spellcheck="false" autocomplete="off" maxlength="24"><i id="tick" aria-hidden="true"></i></label>
   </div>
   <div id="dots" role="group" aria-label="Background">
@@ -290,7 +299,7 @@ html.phone #grid div span{font-size:9px} /* four to a row leaves little room */
   <div class="row"><div class="lab">Character set<small id="count"></small></div><div id="grid" class="gt"></div></div>
   <div id="loupe" aria-hidden="true"><span class="gl"></span><b id="lCode"></b><b id="lChar"></b></div>
   <div id="lb" role="dialog" aria-modal="true" aria-label="Character" hidden><div id="lbBox"><span class="gl"></span><span id="lbN"></span><button id="lbX" type="button">Close</button><b id="lbCode"></b><b id="lbChar"></b></div><p id="lbHint">Swipe for the next one</p></div>
-  <div class="row" id="use"><div class="lab">In use<small id="useNote">type a word above to set your own</small></div>
+  <div class="row" id="use"><div class="lab">In use<small id="useNote">type a word in Settings to set your own</small></div>
     <div class="uses" aria-hidden="true">
       <div class="poster"><div class="stack" id="uWord"></div><p><span>Mach</span><span>arecibo.studio</span></p></div>
       <div class="poster line"><div class="huge"><span id="uBig"></span></div></div>
@@ -901,7 +910,7 @@ for (const [id, o] of sliders) $(id).addEventListener("input", () => { S[id] = +
 function syncUI() { for (const [id, o] of sliders) { $(id).value = S[id]; $(o).textContent = S[id]; } }
 // the Alternates switch: B, M, N, Q, V, Y and € change to their second drawings, everywhere but the character set, which shows both
 $("alts").addEventListener("click", () => { altsOn = !altsOn; document.documentElement.classList.toggle("alts", altsOn);
-  $("alts").setAttribute("aria-checked", String(altsOn)); $("oA").textContent = altsOn ? "On" : "Off"; sizeTargets(); placeHero(); renderConstruct(); specDirty = true; });
+  $("alts").setAttribute("aria-checked", String(altsOn)); sizeTargets(); placeHero(); renderConstruct(); specDirty = true; });
 $("rBlock").addEventListener("click", () => { S.bg = randomBlock(); colourTargets(); keep(); });
 
 // your own word: typed in the box by the sliders; it changes a moment after you stop typing, or straight away on Enter
