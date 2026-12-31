@@ -18,6 +18,8 @@ if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacInt
 <meta property="og:url" content="https://mach.arecibo.studio/">
 <meta property="og:image" content="https://mach.arecibo.studio/link-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<link rel="stylesheet" href="https://use.typekit.net/gye2fgt.css"> <!-- Neue Haas Grotesk, for the small text -->
 <link rel="icon" id="favicon" href="data:,">
 <style>
 @font-face{font-family:Mach;src:url(Mach.woff2?v=27) format("woff2");font-display:block}
@@ -26,7 +28,7 @@ html{overflow-anchor:none;background-color:var(--bg0)} /* a plain colour as well
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;overflow-x:hidden;background:var(--g) var(--bg0);color:var(--ink);font:var(--small)}
-:root{--small:500 8.125px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--small:500 8.125px/1.2 "neue-haas-grotesk-text",system-ui,-apple-system,"Segoe UI",sans-serif}
 /* all secondary text on the site is set the same way */
 .sl,.wd,#msg,#loading,#spec .lab,#spec .lab small,#spec .meta,.kcopy,#kOn,.kp>div i,.kcomp b,#grid div span,#spec footer,#spec button.up{font:var(--small);opacity:1;font-variant-numeric:tabular-nums}
 .mach{font-family:Mach,sans-serif;font-kerning:normal;font-weight:400;font-size:26px;line-height:1;white-space:nowrap;font-variation-settings:var(--fv)}
@@ -118,7 +120,7 @@ html.phone .sl input::-moz-range-thumb{width:18px;height:18px}
 /* the word's line runs level with the slider lines: label row + gap + half the slider height */
 .wd::after{content:"";position:absolute;left:0;right:0;top:calc(8.125px * 1.2 + 2px + 11.25px);height:1.5px;background:var(--ink);pointer-events:none}
 /* the small text is 12px on a phone, 8.125px on a computer */
-html.phone{--small:500 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
+html.phone{--small:500 12px/1.25 "neue-haas-grotesk-text",system-ui,-apple-system,"Segoe UI",sans-serif}
 
 #sliders{display:flex;gap:28px;flex-wrap:wrap;flex:1 1 420px}
 .sl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 10px;flex:1 1 120px;max-width:220px}
@@ -1088,7 +1090,8 @@ function start(d) {
     // the whole page starts at the current settings, so the specimen's first measurements are right
     const fv0 = fvOf(); document.documentElement.style.setProperty("--fv", fv0); for (const id of ["spec", "meas"]) $(id).style.setProperty("--fv", fv0); D._root = fv0;
     geo(); layoutSpec(); setWord(S.word); placeTick(); requestAnimationFrame(tick); };
-  document.fonts.load("100px Mach").then(() => document.fonts.ready).then(go, go);
+  document.fonts.load("100px Mach").then(go, go); // only Mach is waited for: the small text can arrive a moment later
+  document.fonts.addEventListener("loadingdone", placeTick);
 }
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
